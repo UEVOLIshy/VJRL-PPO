@@ -1,0 +1,5 @@
+# Additional packages for output/plot_paper_figures.py
+# (tested with Python 3.9, pandas 1.5.3, scipy 1.13.0, matplotlib 3.7.1)
+pandas
+scipy
+matplotlib
