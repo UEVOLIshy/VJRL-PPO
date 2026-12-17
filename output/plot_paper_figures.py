@@ -2,12 +2,12 @@
 """
 Plot the win-rate learning curves of the two training-curve figures.
 
-Paper figures:
-  Figure 6  "Training curves of the core comparison methods."
-             7 curves: VJRL-PPO, VJRL-NPG, Random-Gate-PPO, FiGAR, SAR, NPG, PPO
-  Figure 7  "Training curves of the comparison with sparse-reward and
-             extended baselines."
-             6 curves: VJRL-PPO, PPO, PPO+RND, PPO+DRND, PPO+RS, ASI
+Main comparison experiments:
+  Core comparison      "Training curves of the core comparison methods."
+                       7 curves: VJRL-PPO, VJRL-NPG, Random-Gate-PPO, FiGAR, SAR, NPG, PPO
+  Extended comparison  "Training curves of the comparison with sparse-reward and
+                       extended baselines."
+                       6 curves: VJRL-PPO, PPO, PPO+RND, PPO+DRND, PPO+RS, ASI
 
 Input : the 55 CSV files in this directory (11 methods x 5 seeds),
         columns: Wall time,Step,Value

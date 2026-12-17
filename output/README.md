@@ -1,11 +1,11 @@
-# Plotting data for Figures 6 and 7
+# Plotting data for the main comparison experiments
 
-This folder contains the seed-level win-rate data used for the two training-curve figures of
-the manuscript:
+This folder contains the seed-level win-rate data used for the training-curve figures of the main
+comparison experiments in the manuscript:
 
-* **Figure 6** — training curves of the core comparison methods
+* **Core comparison** — training curves of the core comparison methods
   (`figures/fig6_training_curves_core.png`)
-* **Figure 7** — training curves of the comparison with sparse-reward and recent baselines
+* **Extended comparison** — training curves of the comparison with sparse-reward and recent baselines
   (`figures/fig7_training_curves_extended.png`)
 
 It also contains the two plotting scripts and the currently generated figure files.
@@ -73,7 +73,7 @@ all values within the first 800 rows were untouched.
 
 | File | Role |
 |---|---|
-| `plot_paper_figures.py` | Generates the two paper figures below from the CSVs (clean implementation of the `drawer.py` styling). |
+| `plot_paper_figures.py` | Generates the two comparison figures below from the CSVs (clean implementation of the `drawer.py` styling). |
 | `drawer.py` | Original development script; it plots all 11 methods in a single figure. Kept for provenance. |
 
 Run:
@@ -81,21 +81,21 @@ Run:
 ```bash
 pip install -r ../requirements-plot.txt   # pandas, scipy, matplotlib
 python plot_paper_figures.py              # writes figures/fig6_*.png and figures/fig7_*.png
-python plot_paper_figures.py --which core # only Figure 6
+python plot_paper_figures.py --which core # core comparison only
 ```
 
 Outputs:
 
-| File | Paper figure |
+| File | Content |
 |---|---|
-| `figures/fig6_training_curves_core.png` | Figure 6 |
-| `figures/fig7_training_curves_extended.png` | Figure 7 |
+| `figures/fig6_training_curves_core.png` | Core comparison curves |
+| `figures/fig7_training_curves_extended.png` | Extended comparison curves |
 
 ---
 
 ## Not included
 
-The data behind Figures 8–11 (Q-ensemble reliability, ablation curves, case study, and the 3D
+The data behind the remaining figures (Q-ensemble reliability, ablation curves, case study, and the 3D
 trajectory rendering) are not included here; they are available from the corresponding author
 upon reasonable request. Training code for the proposed method is in the parent folder.
 

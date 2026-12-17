@@ -24,7 +24,8 @@ by a Natural Policy Gradient (NPG) update.
 - `demo/demo_toy_task.py` — a tiny synthetic-task demo (no simulator required).
 - `tests/smoke_vjrl_npg.py` — a synthetic smoke test of the VJRL-NPG update.
 - `output/` — the seed-level win-rate CSV files for the 11 compared methods (5 seeds each),
-  and `plot_paper_figures.py`, which generates Figures 6 and 7; see `output/README.md`.
+  and `plot_paper_figures.py`, which generates the training-curve figures for the main
+  comparison experiments; see `output/README.md`.
 - `LICENSE` — Academic Use License (academic, non-commercial use only).
 
 **Not included**
@@ -32,11 +33,11 @@ by a Natural Policy Gradient (NPG) update.
 - The self-developed JSBSim-based BVR air-combat simulation platform.
 - Baseline algorithms (PPO, NPG, PPO+RND, PPO+DRND, FiGAR, ASI, SAR, PPO+RS, Random-Gate-PPO).
 - Training/evaluation drivers, scenario files, raw training logs, and the data behind
-  Figures 8–11.
+  the remaining figures.
 
 These are not released because the simulation platform is proprietary. They are available from the
-corresponding author upon reasonable request. The data behind Figures 6 and 7 are publicly
-available in `output/`.
+corresponding author upon reasonable request. The data supporting the main comparison experiments
+are publicly available in `output/`.
 
 ---
 
@@ -56,9 +57,9 @@ available in `output/`.
 | `tests/smoke_vjrl_npg.py` | Synthetic smoke test (random data, no simulator) |
 | `demo/demo_toy_task.py` | Toy-task demo: 77-dim / 10-action synthetic task, one rollout + one update for VJRL-PPO and VJRL-NPG |
 | `output/*_value.csv` | Seed-level win-rate logs (55 files: 11 methods × 5 seeds) |
-| `output/plot_paper_figures.py` | Plotting script for Figure 6 (core methods) and Figure 7 (extended baselines) |
-| `output/figures/fig6_training_curves_core.png` | Regenerated Figure 6 of the paper |
-| `output/figures/fig7_training_curves_extended.png` | Regenerated Figure 7 of the paper |
+| `output/plot_paper_figures.py` | Plotting script for the core and extended comparison curves |
+| `output/figures/fig6_training_curves_core.png` | Core-method comparison curves |
+| `output/figures/fig7_training_curves_extended.png` | Extended-baseline comparison curves |
 | `requirements-plot.txt` | Extra packages for the plotting script |
 
 ---
