@@ -671,10 +671,62 @@ def check_labels_and_refs(ct, line_of, rep):
     for grp, keys in grouped.items():
         sample = ", ".join("%s (L%d)" % (k, by_key[k][0]) for k in keys[:25])
         more = "" if len(keys) <= 25 else " ... (+%d more)" % (len(keys) - 25)
+        sev = "high" if grp in ("fig", "figure", "tab", "table") else "low"
+        msg = (
+            "%d unreferenced %s \\label (every figure and table must be cited and explained in body prose)"
+            % (len(keys), grp)
+            if sev == "high"
+            else "%d unused \\label with prefix '%s'" % (len(keys), grp)
+        )
         rep.add(
-            "unused_label_%s" % grp, "labels_refs", "low", by_key[keys[0]][0],
-            "%d unused \\label with prefix '%s'" % (len(keys), grp),
-            "Keys: " + sample + more,
+            "unused_label_%s" % grp, "labels_refs", sev, by_key[keys[0]][0],
+            msg, "Keys: " + sample + more,
+        )
+
+    # v2.2: advisory check for bare/drive-by figure & table references lacking prose explanation
+    float_ref_keys = [
+        k for k in sorted(by_key.keys())
+        if k.split(":", 1)[0] in ("fig", "figure", "tab", "table") and k in ref_keys
+    ]
+    bare_floats = []
+    for k in float_ref_keys:
+        occs = [ln for rk, ln, _cmd in refs if rk == k]
+        has_substantive = False
+        for m in REF_RE.finditer(ct):
+            if k not in [x.strip() for x in m.group(2).split(",")]:
+                continue
+            prev_dot = re.search(r"\.(?:\s|$)(?!.*?\.(?:\s|$))", ct[:m.start()], re.S)
+            prev_par = ct.rfind("\n\n", 0, m.start())
+            s_start = max((prev_dot.end() if prev_dot else 0), (prev_par + 2 if prev_par != -1 else 0))
+            next_dot = re.search(r"\.(?:\s|$)", ct[m.end():], re.S)
+            next_par = ct.find("\n\n", m.end())
+            s_end_candidates = [
+                (m.end() + next_dot.start()) if next_dot else -1,
+                next_par,
+            ]
+            s_end_candidates = [p for p in s_end_candidates if p != -1]
+            s_end = min(s_end_candidates) if s_end_candidates else len(ct)
+            sent = ct[s_start:s_end]
+            # Strip commands/refs/math to count actual explanatory prose words
+            sent_plain = REF_RE.sub(" ", sent)
+            sent_plain = re.sub(r"\\[A-Za-z@]+\*?(?:\[[^\]]*\])?", " ", sent_plain)
+            sent_plain = re.sub(r"[{}()~,\[\]]", " ", sent_plain)
+            words = re.findall(r"[A-Za-z]{2,}", sent_plain)
+            # Check whether this occurrence is purely inside a short parenthetical
+            pre = ct[max(0, m.start() - 25):m.start()]
+            post = ct[m.end():min(len(ct), m.end() + 5)]
+            in_bare_paren = bool(re.search(r"\(\s*(?:see\s+|cf\.\s*)?(?:Fig(?:ure)?s?|Tables?)?\.?\s*~?\s*$", pre, re.I)) and bool(re.match(r"\s*[,;)]", post))
+            if not in_bare_paren and len(words) >= 8:
+                has_substantive = True
+                break
+        if not has_substantive:
+            bare_floats.append((k, occs[0]))
+    if bare_floats:
+        rep.add(
+            "bare_float_ref", "labels_refs", "low", bare_floats[0][1],
+            "%d figure/table label(s) only have bare or ultra-short reference(s)" % len(bare_floats),
+            "Add brief prose explaining the purpose, process, principle, or key takeaway for: "
+            + ", ".join("%s (L%d)" % (k, ln) for k, ln in bare_floats[:20]),
         )
 
     stats = {

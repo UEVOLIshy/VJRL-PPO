@@ -674,6 +674,80 @@ def main():
             ok = check("check_tex_hygiene.py passes unified \\mathrm{N\\cdot m} units",
                        r.returncode == 0 and unified_ok,
                        "rc={0}".format(r.returncode)) and ok
+
+            # v2.2 regression checks: unreferenced fig/tab blocks strict,
+            # Intro >1 figure fails, >3 inline math warns, >5 contributions warns,
+            # standalone Assumptions subsection in Problem formulation warns.
+            unref_fig_tex = os.path.join(tmp, "v22_unref_fig.tex")
+            _write_file(unref_fig_tex, (
+                "\\documentclass{article}\n"
+                "\\begin{document}\n"
+                "\\section{Introduction}\n"
+                "Short prose with no reference to the figure below.\n"
+                "\\begin{figure}\\caption{Orphan.}\\label{fig:orphan}\\end{figure}\n"
+                "\\end{document}\n"
+            ))
+            r = _run([PY, hp, unref_fig_tex, "--strict", "--format", "json"])
+            rep_uf = _json_from_stdout(_decode(r.stdout))
+            uf_ok = isinstance(rep_uf, dict) and any(
+                f.get("id") == "unused_label_fig" and f.get("severity") == "high"
+                for f in rep_uf.get("findings", []))
+            ok = check("check_tex_hygiene.py --strict blocks unreferenced fig label (high)",
+                       r.returncode == 1 and uf_ok,
+                       "rc={0}".format(r.returncode)) and ok
+
+            bare_ref_tex = os.path.join(tmp, "v22_bare_ref.tex")
+            _write_file(bare_ref_tex, (
+                "\\documentclass{article}\n"
+                "\\begin{document}\n"
+                "\\section{Experiments}\n"
+                "Done (Fig.~\\ref{fig:bare}).\n"
+                "\\begin{figure}\\caption{Bare.}\\label{fig:bare}\\end{figure}\n"
+                "\\end{document}\n"
+            ))
+            r = _run([PY, hp, bare_ref_tex, "--format", "json"])
+            rep_bf = _json_from_stdout(_decode(r.stdout))
+            bf_ok = isinstance(rep_bf, dict) and any(
+                f.get("id") == "bare_float_ref" for f in rep_bf.get("findings", []))
+            ok = check("check_tex_hygiene.py flags bare parenthetical float ref",
+                       r.returncode == 0 and bf_ok,
+                       "rc={0}".format(r.returncode)) and ok
+
+            v22_intro_tex = os.path.join(tmp, "v22_intro_rules.tex")
+            _write_file(v22_intro_tex, (
+                "\\documentclass{article}\n"
+                "\\begin{document}\n"
+                "\\section{Introduction}\n"
+                "Symbols $x_k$, $u_k$, $y_k$, and $z_k$ appear here.\n"
+                "\\begin{figure}\\caption{One.}\\label{fig:a}\\end{figure}\n"
+                "\\begin{figure}\\caption{Two.}\\label{fig:b}\\end{figure}\n"
+                "\\begin{enumerate}\n"
+                "\\item One.\n\\item Two.\n\\item Three.\n"
+                "\\item Four.\n\\item Five.\n\\item Six.\n"
+                "\\end{enumerate}\n"
+                "\\section{Problem formulation}\n"
+                "\\subsection{Assumptions}\n"
+                "Basic assumptions are listed here.\n"
+                "\\end{document}\n"
+            ))
+            r = _run([PY, ap, v22_intro_tex, "--strict", "--allow-fragment", "--format", "json"])
+            rep_v22 = _json_from_stdout(_decode(r.stdout))
+            v22_map = {}
+            if isinstance(rep_v22, dict):
+                for c in rep_v22.get("gates", []):
+                    v22_map[c.get("id")] = c.get("status")
+            ok = check("audit_paper.py --strict fails >1 figure in Introduction (v2.2)",
+                       r.returncode == 1 and v22_map.get("intro_figures") == "fail",
+                       "rc={0} status={1}".format(r.returncode, v22_map.get("intro_figures"))) and ok
+            ok = check("audit_paper.py warns on >3 inline math spans in Introduction (v2.2)",
+                       v22_map.get("intro_inline_math") == "warn",
+                       "status={0}".format(v22_map.get("intro_inline_math"))) and ok
+            ok = check("audit_paper.py warns on 6 contribution items (v2.2)",
+                       v22_map.get("intro_contributions_count") == "warn",
+                       "status={0}".format(v22_map.get("intro_contributions_count"))) and ok
+            ok = check("audit_paper.py warns on standalone Assumptions subsection in PF (v2.2)",
+                       v22_map.get("pf_standalone_assumptions") == "warn",
+                       "status={0}".format(v22_map.get("pf_standalone_assumptions"))) and ok
         else:
             print("[SKIP] check_tex_hygiene.py v2.1 tests (tool missing)")
     finally:

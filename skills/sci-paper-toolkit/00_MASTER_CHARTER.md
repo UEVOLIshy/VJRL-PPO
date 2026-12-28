@@ -73,7 +73,7 @@
 **操作要求**
 
 1. 在 Stage 1 建立“贡献主线表”：`C1 问题形式化 / C2 方法 / C3 理论 / C4 实证`（无论文时 C3 可省），每条写明指向的节、定理、表或图。
-2. 贡献清单 3–4 条，只写在引言；每条第一句是凝练断言，随后写“如何做到 + 与哪类工作不同 + 节号”。贡献条目不出现具体数字、超参数，也不复述定理条件。
+2. **贡献清单（2–5 条，仅限本文独有）**：只写在引言，建议 3–4 条、允许 2–5 条。只收录**本文独有**的原创工作（如方法论提出、机理或理论的发现/建立、方法验证等），客观、谨慎、严谨，禁止夸大；一般避免堆积过多符号与数字。对后文章节、定理或定义的交叉引用**可选**（有时写入，多数时候可省）。适当时可简明写出相对具体既有工作的改进方向或已核验的改进幅度，但不得把贡献写成结果表。
 3. 缺口句必须可被实验检验。缺口说“现有触发条件与决策价值脱钩”，实验就必须有“触发与价值变化关系”的诊断；否则审稿人会指出实验没有验证缺口。
 4. 引言 P7 给 1 句中性范围边界（场景、对手、动作空间、口径；至多 2 句，不写道歉式否定清单），然后给 2–3 句路线图。
 5. 任何模块、实验或图表若不能映射到某条贡献，移入附录或删除；任何贡献若没有对应证据，撤回该贡献。
@@ -127,10 +127,13 @@
 
 | 禁止项 | 目标 / 硬阈值 |
 |---|---|
+| 表格 | **优先 0 张**。含 `\%` 或 `\pm` 统计值的表使 `intro_tables = fail`；任意表（含概念分类表）在 `audit_paper.py` 均报 warn，一般建议移至 Related Work 或正文后续章节 |
+| 图片 | **少数情况至多 1 张**（`0` 推荐，`1` 为 `info` 须人工确认，`>1` 为 `fail`）。若使用，仅限**示意性/概念性框图**，不得包含后文章节的具体公式、超参数或详细实验结果图 |
 | 行间展示公式 | **0 个**。`audit_paper.py` 检测到任何 display equation 即 `intro_display_equations = fail` |
-| 含 `%` 或 `\pm` 数值的结果表 | **0 张**。含统计值的表使 `intro_tables = fail`；至多 1 张纯概念分类表（方法族 × 概念维度，不含胜率、排名、数值） |
+| 行内符号与公式 | **尽量避免**（`intro_inline_math`：`>3` 处触发 warn）。具体数学符号、变量与方程留到 Problem formulation / Method 集中定义 |
 | `\pm` 统计 | 目标 0；`audit_paper` 门禁：>0 warn，>2 fail |
 | 百分数 | 目标 ≤2 个；`audit_paper` 门禁：>6 warn（lexicon 指南 ≤2） |
+| 详细实验数字 | **避免**在引言堆积算法实验得到的详细数字与结果（放摘要要点或 Results） |
 | 引用墙 | 单句 ≥8 个唯一 cite key 为 warn，≥15 为 fail；建议每句 1–3 篇 |
 | 超参数 | 不出现（学习率、批大小、集成成员数、分位阈值等），放 Experiments setup 或附录 |
 | 头条数字 | 最多 0–2 个，放 P5/P6，并注明指向 Results 的节号 |
@@ -139,7 +142,7 @@
 
 **字数额度**：900–1,400 words（Brief Paper / Technical Note 压到 600–900）。`audit_paper.py` 默认：<900 或 >1,500 报警，>1,800 判失败。
 
-**结构要求**：按 [02_SECTION_BLUEPRINTS.md](02_SECTION_BLUEPRINTS.md) §5.2 的漏斗式七段蓝图（宏观领域利害 → 物理/作战瓶颈 → 范式族综述 → 结构缺口 → 本文机制与定位 → C1–C4 贡献 → 范围与路线图）；首段必须是抓住编辑与广泛读者的大叙事钩子。只允许 0–1 张纯概念表；若 Related Work 独立成节，概念表移到 Related Work。
+**结构要求**：按 [02_SECTION_BLUEPRINTS.md](02_SECTION_BLUEPRINTS.md) §5.2 的漏斗式七段蓝图（宏观领域利害 → 物理/作战瓶颈 → 范式族综述 → 结构缺口 → 本文机制与定位 → C1–C5 贡献 → 范围与路线图）；首段必须是抓住编辑与广泛读者的大叙事钩子。章节分工遵循“**绪论 → 研究基础（Problem formulation）→ 方法（Method）**”：绪论尽量不放表格、符号、公式及大量实验细节数字，插图最多 1 张且须为不含后文细节的示意图；若 Related Work 独立成节，概念分类表移到 Related Work。
 
 **判定标准**：`audit_paper.py --strict` 退出码 0，且 Introduction Compliance Gate 全部项通过；人工确认无结果倾倒、无“第一”声明、缺口与方法对应。
 
@@ -147,9 +150,9 @@
 
 ---
 
-### 铁律 4 · 记号与假设完整性
+### 铁律 4 · 章节分工、记号与假设位置
 
-**条文**：一个符号只表达一个含义，首次使用前定义；所有假设在建模/问题形式化部分集中编号，定理只引用这些编号。记号、量纲、坐标、单位约定在全文、图、表、算法、附录中一致。
+**条文**：严格区分**绪论 → 研究基础（Problem formulation）→ 方法（Method）**三章职责。`Problem formulation` 主要介绍**非本文提出**的理论基础、问题建模、研究基础与符号说明；**一般不把假设单独拆成独立小节（如 `\subsection{Assumptions}`）去强调**，而是在建模行文或方法/分析章节中需要引用时自然说明。一个符号只表达一个含义，首次使用前定义；记号、量纲、坐标、单位约定在全文、图、表、算法、附录中一致。
 
 **操作要求**
 
@@ -159,7 +162,7 @@
 4. 展示公式是句子成分：后接 `where` 时行末用逗号，句末用句号；公式前不加冒号；只对后文实际引用的公式编号。
 5. 句中使用 `Fig.~1`、`Table~I`，句首写 `Figure~1`、`Table~I`，全文一致。
 6. JGCD 稿件：Nomenclature 放在 Abstract 与 Introduction 之间，只列符号与 SI 单位，**不含缩写**，按大写正体 → 大写希腊 → 小写正体 → 小写希腊 → 数字与特殊符号排序；缩写只在正文首次出现处定义。公式全稿顺序编号 `Eq. (1)`，不用按节编号。
-7. 假设 3–6 条，每条写“可检验陈述 + 工程依据 + 若不成立会怎样 + 被哪些定理使用”；不在证明中临时追加假设。
+7. 假设 3–6 条为宜；**一般不在 `Problem formulation` 内单独设立 `Assumptions` 小节强调**，而是自然融入建模说明或紧邻方法/理论章节中引用它的陈述前给出（内部编号与依赖检查仍在 `internal_audit/` 维护）。每条假设须可检验、有工程依据且被实际调用，不在证明中临时追加假设。
 
 **判定标准**：符号台账与正文一致；无符号重载；所有符号首次使用前定义；假设编号连续且每条至少被一个定理引用；`check_tex_hygiene.py --strict` 无标签/引用问题；人工抽查公式标点与单位。
 
@@ -299,10 +302,10 @@
 1. **图件**：优先 PDF/EPS 矢量；Elsevier 位图下限：线图 ≥1000 dpi、组合图 ≥500 dpi、半色调/照片 ≥300 dpi；印刷宽度 90 mm（单栏）/140 mm（1.5 栏）/190 mm（双栏）；印刷尺寸下无衬线字体 6–8 pt（本工具箱按 ≥7–8 pt 设置，见 [04_EXPERIMENTS_STATS_FIGURES.md](04_EXPERIMENTS_STATS_FIGURES.md) §0 规则 11）；线宽 0.5–1.0 pt；使用 Okabe-Ito 色盲友好配色（`#E69F00 #56B4E9 #009E73 #F0E442 #0072B2 #D55E00 #CC79A7 #000000 #999999`）；误差带含义写进图注；每个图可由脚本从原始数据重新生成。
 2. **GenAI 图禁令**：Elsevier 明确禁止将生成式 AI 用于科学图件、数据可视化与代码输出图；不得生成或修饰伪数据图、轨迹、仿真截图；示意图若用工具辅助，作者须逐项核对结构、符号、箭头与数值，并按政策披露。
 3. **表格**：`booktabs` 三线表（`\toprule`、`\midrule`、`\bottomrule`），禁止竖线与 `\hline`；单位写在表头；同列小数位一致；缺失值写 `--`，不适用写 `n/a` 并解释；加粗只用于有统计依据的差异并在表注说明；列数不宜超过 8 列。
-4. **浮动体**：`figure*`/`table*` 用 `[tbp]`，宽度用 `0.9\textwidth`；单栏用 `\columnwidth`；`\dblfloatpagefraction` 保持类默认 `0.95`，`\floatpagefraction` 保持 `0.90`；不得为“让图早出现”而下调；图块紧跟首次引用段落；编号按首次引用顺序；每个图表在正文至少引用一次；不得出现空白浮动页、尾部堆积、孤儿图越过 Conclusions；具体参数与四类陷阱见 [04_EXPERIMENTS_STATS_FIGURES.md](04_EXPERIMENTS_STATS_FIGURES.md) §5.3。
+4. **浮动体与正文引用解读**：`figure*`/`table*` 用 `[tbp]`，宽度用 `0.9\textwidth`；单栏用 `\columnwidth`；`\dblfloatpagefraction` 保持类默认 `0.95`，`\floatpagefraction` 保持 `0.90`；不得为“让图早出现”而下调；图块紧跟首次引用段落；编号按首次引用顺序。**全文所有图片和表格都必须在正文中显式引用（`\ref{...}`），并在必要时解释其目的、含义或主要结论**（说明它如何组织数据呈现，或帮助读者理解过程、原理与效果），严禁孤立摆放或仅作括号掠过式引用；不得出现空白浮动页、尾部堆积、孤儿图越过 Conclusions；具体参数与四类陷阱见 [04_EXPERIMENTS_STATS_FIGURES.md](04_EXPERIMENTS_STATS_FIGURES.md) §5.3。
 5. 图注 2–4 句，先说明画的是什么，再说明数据流/误差带/种子数，最后指向对应小节；子图标注 `(a) Label` 不加多余逗号。
 
-**判定标准**：`check_tex_hygiene.py --strict` 退出码 0（Graphics Inventory 无缺图、Findings 无 critical/high、PDF Page Scan 无 <200 词且无节标题的浮动页）；逐页检查无空白浮动页、无孤儿图、编号连续；图件分辨率、宽度、字体、配色与图注人工核对通过；`examples/journal_checklists_printable.md` 相应条目全部打勾。
+**判定标准**：`check_tex_hygiene.py --strict` 退出码 0（Graphics Inventory 无缺图、**无未引用图/表标签**、Findings 无 critical/high、PDF Page Scan 无 <200 词且无节标题的浮动页）；人工复核每个图/表在正文均有对应的目的或解读说明；逐页检查无空白浮动页、无孤儿图、编号连续；图件分辨率、宽度、字体、配色与图注人工核对通过；`examples/journal_checklists_printable.md` 相应条目全部打勾。
 
 **对应模块**：[04_EXPERIMENTS_STATS_FIGURES.md](04_EXPERIMENTS_STATS_FIGURES.md) §5、§6；[01_JOURNAL_STANDARDS_MATRIX.md](01_JOURNAL_STANDARDS_MATRIX.md) §7、§11.4；[examples/latex_blocks.tex](examples/latex_blocks.tex)、[examples/pub_style_matplotlib.py](examples/pub_style_matplotlib.py)；`tools/check_tex_hygiene.py`。
 

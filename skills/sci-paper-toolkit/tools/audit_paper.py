@@ -2621,6 +2621,47 @@ def evaluate_intro_gate(sections, lex_thresholds, task_cfg):
         status, "<=%.1f (lexicon max_emph_per_1k)" % max_emph_density, detail,
     ))
 
+    # 10. figures in Introduction (v2.2: 0 preferred; 1 schematic-only; >1 fail)
+    n_figs = intro["figure_count"]
+    fig_fail = t["intro_figures_fail_above"]
+    if n_figs > fig_fail:
+        fig_status = "fail"
+        fig_detail = (
+            "%d figures in Introduction (max %d schematic-only figure allowed; "
+            "move detailed diagrams and result plots to Method/Experiments)." % (n_figs, fig_fail))
+    elif n_figs == 1:
+        fig_status = "info"
+        fig_detail = (
+            "1 figure in Introduction. Confirm it is purely schematic/conceptual "
+            "without downstream equations, parameters, or quantitative results.")
+    else:
+        fig_status = "ok"
+        fig_detail = "No figures in Introduction."
+    checks.append(make_check(
+        "Introduction", "intro_figures", "Figures inside Introduction", n_figs,
+        fig_status, "0 preferred; 1 schematic-only info; fail if >%d" % fig_fail,
+        fig_detail,
+    ))
+
+    # 11. inline math / symbols in Introduction (v2.2: avoid symbol clutter)
+    n_imath = intro["inline_math"]
+    imath_warn = t["intro_inline_math_warn_above"]
+    if n_imath > imath_warn:
+        im_status = "warn"
+        im_detail = (
+            "%d inline math span(s) in Introduction (warn >%d). Avoid defining "
+            "or piling up notation symbols in Introduction; move them to "
+            "Problem formulation or Method." % (n_imath, imath_warn))
+    else:
+        im_status = "ok"
+        im_detail = "%d inline math span(s) in Introduction (guideline <=%d)." % (
+            n_imath, imath_warn)
+    checks.append(make_check(
+        "Introduction", "intro_inline_math", "Inline math/symbols in Introduction",
+        n_imath, im_status, "warn if >%d (avoid symbols/equations in Introduction)" % imath_warn,
+        im_detail,
+    ))
+
     return {
         "present": True,
         "status": worst_status(checks),
@@ -2629,6 +2670,8 @@ def evaluate_intro_gate(sections, lex_thresholds, task_cfg):
         "metrics": {
             "words": intro["words"],
             "tables": intro["table_count"],
+            "figures": intro["figure_count"],
+            "inline_math": intro["inline_math"],
             "display_equations": intro["display_eq_count"],
             "pm": intro["pm"],
             "percent": intro["percent"],
@@ -2638,6 +2681,106 @@ def evaluate_intro_gate(sections, lex_thresholds, task_cfg):
             "emph_per_1k": intro["emph_per_1k"],
         },
     }
+
+
+def evaluate_v22_structure_checks(sections, orig_clean_lines, task_cfg):
+    """v2.2 structural checks: Introduction contributions and Problem formulation."""
+    checks = []
+    # (a) Contributions list in Introduction: 2-5 items, low symbols/numbers.
+    intro = None
+    for s in sections:
+        if s["kind"] == "introduction":
+            intro = s
+            break
+    if intro is not None:
+        raw_intro = "\n".join(orig_clean_lines[intro["start_line"] - 1:intro["end_line"]])
+        list_m = re.search(
+            r"\\begin\{(enumerate|itemize)\}(?:\[[^\]]*\])?(.*?)\\end\{\1\}",
+            raw_intro, flags=re.S)
+        if list_m:
+            body = list_m.group(2)
+            parts = re.split(r"\\item(?:\[[^\]]*\])?\s*", body)
+            items = [p.strip() for p in parts[1:] if p.strip()]
+            n_items = len(items)
+            c_min = task_cfg["intro_contrib_min"]
+            c_max = task_cfg["intro_contrib_max"]
+            if n_items < c_min or n_items > c_max:
+                cnt_status = "warn"
+                cnt_detail = (
+                    "%d contribution item(s) in Introduction (recommended %d-%d; "
+                    "keep only uniquely original, objectively stated contributions)."
+                    % (n_items, c_min, c_max))
+            else:
+                cnt_status = "ok"
+                cnt_detail = (
+                    "%d contribution item(s) in Introduction (within %d-%d; "
+                    "section/theorem refs optional)." % (n_items, c_min, c_max))
+            checks.append(make_check(
+                "Introduction", "intro_contributions_count",
+                "Contribution list item count", n_items, cnt_status,
+                "%d-%d items (uniquely original, objective, section refs optional)" % (c_min, c_max),
+                cnt_detail,
+            ))
+
+            math_spans = 0
+            num_tokens = 0
+            for it in items:
+                math_spans += len(INLINE_MATH_RE.findall(it))
+                no_refs = re.sub(r"\\(?:ref|eqref|cref|Cref|autoref|cite\w*)\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}", " ", it)
+                no_math = INLINE_MATH_RE.sub(" ", no_refs)
+                num_tokens += len(re.findall(r"\b\d+(?:\.\d+)?%?", no_math))
+            m_warn = task_cfg["intro_contrib_max_math"]
+            n_warn = task_cfg["intro_contrib_max_numbers"]
+            if math_spans > m_warn or num_tokens > n_warn:
+                d_status = "warn"
+                d_detail = (
+                    "Contribution list contains %d inline math span(s) (warn >%d) "
+                    "and %d number token(s) (warn >%d); keep contributions concise "
+                    "and avoid symbol/number clutter." % (math_spans, m_warn, num_tokens, n_warn))
+            else:
+                d_status = "ok"
+                d_detail = (
+                    "Contribution list has %d inline math span(s) and %d number "
+                    "token(s)." % (math_spans, num_tokens))
+            checks.append(make_check(
+                "Introduction", "intro_contributions_density",
+                "Contribution symbols/numbers density",
+                "%d math / %d nums" % (math_spans, num_tokens), d_status,
+                "warn if math >%d or numbers >%d" % (m_warn, n_warn),
+                d_detail,
+            ))
+
+    # (b) Problem formulation: avoid isolating Assumptions as a standalone subsection.
+    assump_hits = []
+    for s in sections:
+        if s["kind"] == "problem_formulation":
+            for sub in s.get("subsections", []):
+                title = sub.get("title", "")
+                if re.search(r"(?i)\bassumptions?\b|\u5047\u8bbe", title):
+                    assump_hits.append((s["title"], title, sub.get("line", s["start_line"])))
+    if assump_hits:
+        pf_detail = (
+            "Standalone Assumptions subsection(s) in Problem formulation: "
+            + "; ".join("'%s' (L%d)" % (t, ln) for _sec, t, ln in assump_hits)
+            + ". Problem formulation should focus on non-original foundations, "
+            "modeling, and notation; weave assumptions into modeling prose or "
+            "place them inline before the Method/Analysis statements that use them.")
+        checks.append(make_check(
+            "Structure", "pf_standalone_assumptions",
+            "Standalone Assumptions subsection in Problem formulation",
+            len(assump_hits), "warn",
+            "0 standalone Assumptions subsections in Problem formulation",
+            pf_detail,
+        ))
+    else:
+        checks.append(make_check(
+            "Structure", "pf_standalone_assumptions",
+            "Standalone Assumptions subsection in Problem formulation",
+            0, "ok",
+            "0 standalone Assumptions subsections in Problem formulation",
+            "No standalone Assumptions subsection detected in Problem formulation.",
+        ))
+    return checks
 
 
 def _fmt_thr(value):
@@ -3788,7 +3931,13 @@ def default_task_config():
         "intro_words_optimal_max": 1400,
         "intro_words_warn_above": 1500,
         "intro_words_fail_above": 1800,
-        "intro_tables_warn_above": 1,
+        "intro_tables_warn_above": 0,
+        "intro_figures_fail_above": 1,
+        "intro_inline_math_warn_above": 3,
+        "intro_contrib_min": 2,
+        "intro_contrib_max": 5,
+        "intro_contrib_max_math": 4,
+        "intro_contrib_max_numbers": 6,
         "intro_pm_fail_above": 2,
         "intro_percent_warn_above": 6,
         "intro_cite_wall_keys": 8,
@@ -3878,6 +4027,7 @@ def analyze_document(tex_path, lexicon, max_hits, allow_fragment=False,
 
     # ---- gates -----------------------------------------------------------
     intro_gate = evaluate_intro_gate(sections, lex_thresholds, task_cfg)
+    v22_struct_checks = evaluate_v22_structure_checks(sections, orig_clean_lines, task_cfg)
     concl_gate = evaluate_conclusions_gate(sections, lex_thresholds, task_cfg)
     highlights_info = evaluate_highlights(highlights_raw, doc, task_cfg)
     abstract_def = evaluate_abstract_defensiveness(
@@ -4141,7 +4291,8 @@ def analyze_document(tex_path, lexicon, max_hits, allow_fragment=False,
 
     # ---- assemble all gates ---------------------------------------------
     all_checks = []
-    for src in (intro_gate.get("checks", []), concl_gate.get("checks", []),
+    for src in (intro_gate.get("checks", []), v22_struct_checks,
+                concl_gate.get("checks", []),
                 abstract_def.get("checks", []),
                 highlights_info.get("checks", []),
                 [input_expansion_check, source_coverage_check]):
