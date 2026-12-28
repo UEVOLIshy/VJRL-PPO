@@ -1,0 +1,252 @@
+% =============================================================================
+% SCI_Paper_Toolkit: Reusable LaTeX Starter Blocks (v2.0)
+% Compatible with Elsevier cas-dc / IEEEtran / AIAA templates
+%
+% HOW TO USE THIS FILE
+%   * The definitions in Sections 1-3 (float tuning, theorem environments,
+%     \datareq, \figplaceholder) are LIVE and can be \input{latex_blocks.tex}
+%     in your preamble.  Required packages (cas-dc.cls already loads
+%     graphicx, amsmath, amssymb, booktabs, xcolor):
+%         \usepackage{amsthm}
+%         \usepackage{algorithm}
+%         \usepackage{algpseudocode}
+%     For article/IEEEtran also add: graphicx, xcolor, booktabs, amsmath.
+%   * The example blocks (Sections 4-8) are wrapped in \iffalse ... \fi so
+%     that \input-ing this file never typesets demo content.  Copy the block
+%     you need out of the wrapper.
+% =============================================================================
+
+% -----------------------------------------------------------------------------
+% 0. A4 PAGE GEOMETRY FOR cas-dc.cls  (verified trap -- READ THIS!)
+%    cas-dc.cls (v2.4) hard-codes in the class file:
+%       \usepackage[paperwidth=210mm, paperheight=280mm, ...]{geometry}
+%    So \documentclass[a4paper,fleqn]{cas-dc} ALONE still gives a 210 x 280 mm
+%    page instead of ISO A4 (210 x 297 mm).  The geometry package is already
+%    loaded by cas-dc, so put ONE of these lines in your preamble AFTER
+%    \documentclass:
+%       \geometry{a4paper}
+%       % or explicit: \geometry{paperwidth=210mm, paperheight=297mm}
+%    Then verify on the compiled PDF:
+%       pdfinfo main.pdf | grep "Page size"   -> 59[QUERY_RATE]76 x 841.89 pts (A4)
+%    (Tested: cas-dc + \geometry{a4paper} yields 59[QUERY_RATE]76 x 841.89 pts.)
+%    The line is kept commented below so this file also works with classes
+%    that do not load geometry (IEEEtran, AIAA).
+% -----------------------------------------------------------------------------
+% \geometry{a4paper}
+
+% -----------------------------------------------------------------------------
+% 1. Safe Float Tuning for Elsevier cas-dc.cls (prevents float-only blank pages
+%    and trailing float pile-ups at end of document!)
+% -----------------------------------------------------------------------------
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.90} % Keep cas-common.sty default (0.90) to avoid sparse float pages!
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\setcounter{dbltopnumber}{2}
+\renewcommand{\dbltopfraction}{0.90}
+\renewcommand{\dblfloatpagefraction}{0.95} % Keep >= 0.90! Setting 0.7 triggers blank float pages!
+
+% -----------------------------------------------------------------------------
+% 2. Theorem / Assumption / Remark Environments (amsthm)
+% -----------------------------------------------------------------------------
+\newtheorem{assumption}{Assumption}
+\newtheorem{definition}{Definition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% -----------------------------------------------------------------------------
+% 3. Draft-mode placeholders: \datareq and \figplaceholder
+%    Toggle with \draftmodefalse (clean submission build -> both render NOTHING)
+%    or \draftmodetrue (draft build -> visible framed boxes that compile cleanly
+%    so co-authors/reviewers immediately see which data or figure plugs in).
+%    Workflow: keep \draftmodetrue while drafting; switch to \draftmodefalse
+%    only after every REQ-/figure placeholder has been replaced.
+% -----------------------------------------------------------------------------
+\newif\ifdraftmode
+\draftmodetrue
+% \draftmodefalse   % <-- uncomment for the clean submission build
+
+\providecolor{datareqframe}{RGB}{0,114,178}   % Okabe-Ito blue
+\providecolor{datareqback}{RGB}{232,244,250}
+\providecolor{figphframe}{RGB}{213,94,0}      % Okabe-Ito vermilion
+\providecolor{figphback}{RGB}{253,242,233}
+
+% \datareq{REQ-01}{one-line description of the missing data/experiment}
+% Place at the start of its own paragraph.  Draft: framed tag box.
+% Clean build (\draftmodefalse): outputs nothing.
+\providecommand{\datareq}[2]{%
+  \ifdraftmode
+    \par\addvspace{\smallskipamount}%
+    \noindent
+    \fcolorbox{datareqframe}{datareqback}{%
+      \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+        \footnotesize\textbf{[DATA REQUEST\,#1]}\enspace #2}}%
+    \par\addvspace{\smallskipamount}%
+  \fi}
+
+% \figplaceholder{label}{width}{caption_spec}{details}
+%   label        : e.g. fig:framework (also used as \label for cross-refs)
+%   width        : e.g. 0.9\textwidth (overall box width, including frame)
+%   caption_spec : what the final caption must state (used as draft caption)
+%   details      : what data/figure plugs in here (axes, series, seeds, source)
+% Draft: a framed figure* box whose \caption/\label keep \ref{} defined.
+% Clean build (\draftmodefalse): outputs nothing -- replace the call with a real
+% figure* environment carrying the same \label and \caption.
+\providecommand{\figplaceholder}[4]{%
+  \ifdraftmode
+    \begin{figure*}[tbp]
+      \centering
+      \fcolorbox{figphframe}{figphback}{%
+        \begin{minipage}[c][0.22\textheight][c]{\dimexpr#2-2\fboxsep-2\fboxrule\relax}
+          \centering\footnotesize
+          {\color{figphframe}\textbf{[FIGURE PLACEHOLDER: \detokenize{#1}]}}\par\smallskip
+          {\scriptsize width \texttt{\detokenize{#2}}\quad label \texttt{\detokenize{#1}}}\par\smallskip
+          {\scriptsize\textbf{Caption spec:} #3}\par\smallskip
+          {\scriptsize\textbf{Plug in:} #4}
+        \end{minipage}}%
+      \caption{#3}%
+      \label{#1}%
+    \end{figure*}
+  \fi}
+
+% =============================================================================
+% EXAMPLE BLOCKS (copy out of \iffalse ... \fi; illustrative numbers only --
+% replace them with IDs/values from numbers.json before submission)
+% =============================================================================
+\iffalse
+
+% -----------------------------------------------------------------------------
+% 4. Self-contained Theorem + separate Remark (NO nested rebuttal parens!)
+% -----------------------------------------------------------------------------
+\begin{assumption}\label{ass:lipschitz}
+The dynamics $f:\mathbb{R}^n \times \mathbb{R}^m \to \mathbb{R}^n$ are
+locally Lipschitz on a compact domain $\Omega \subset \mathbb{R}^n$.
+\end{assumption}
+
+\begin{theorem}\label{thm:main_bound}
+Under Assumption~\ref{ass:lipschitz} and step-size condition $\alpha_k \in (0,1)$,
+the error sequence $\{e_k\}$ satisfies $\|e_k\|_2 \le c_1 \rho^k \|e_0\|_2 + c_2$,
+where $c_1 > 0$, $\rho \in (0,1)$, and $c_2 \ge 0$ are constants.
+\end{theorem}
+
+\begin{remark}\label{rem:theory_practice}
+Theorem~\ref{thm:main_bound} assumes a common discount factor $\gamma_Q=\gamma$.
+In implementation, $\gamma_Q=0.999$ and $\gamma=0.99$; the resulting mismatch
+term is not covered by the bound above.
+\end{remark}
+
+% -----------------------------------------------------------------------------
+% 5. JGCD-Style Nomenclature Table (Symbols + SI Units ONLY; NO acronyms!)
+%    Order: Capital Roman -> Capital Greek -> Lowercase Roman -> Lowercase Greek
+% -----------------------------------------------------------------------------
+\section*{Nomenclature}
+\begin{tabular}{@{}ll@{}}
+$J$        & objective functional (dimensionless) \\
+$K_Q$      & number of Q-network ensemble members \\
+$T$        & maximum episode horizon (steps) \\
+$\mathcal{A}$ & discrete tactical maneuver set \\
+$r_t$      & scalar reward at step $t$ \\
+$\mathbf{x}_t$ & augmented information state vector \\
+$\gamma$   & discount factor \\
+$\Delta t$ & high-level decision interval, s \\
+\end{tabular}
+
+% -----------------------------------------------------------------------------
+% 6. MULTI-METRIC WIDE table* EXAMPLE (booktabs; NO vertical rules)
+%    - Explicit Panel A / Panel B rows via \multicolumn
+%    - Unmeasured cells: write n/a (NEVER "---" or an empty cell!)
+%    - Truncated / early-stopped runs: mark with \dagger and explain in footnote
+%    - Raw vs clipped CI: tables keep RAW Student-t bounds (may exceed 100%);
+%      figures clip to [0, 100]%; the footnote says so explicitly
+%    - "Recalibrated?" column: was the trigger threshold re-tuned for this row?
+%      (Yes = validation-set recalibration; No = frozen policy/schedule)
+%    - Place \datareq{REQ-xx}{...} in the surrounding text (or just above the
+%      caption) while a cell is still missing; do not ship synthetic values.
+% -----------------------------------------------------------------------------
+\datareq{REQ-07}{Saturation events per episode were not logged for the
+Vanilla-PPO-NoRG baseline; the n/a cell in Table~\ref{tab:wide_multimetric_template}
+stays n/a until re-evaluated from retained checkpoints.}
+
+\begin{table*}[t]
+\centering\small
+\caption{Multi-metric comparison across configurations. Panel A reports nominal
+evaluation; Panel B reports retrained component ablations and the frozen-trigger
+diagnostic. Entries are eight-seed means with raw two-sided 95\% Student-$t$
+intervals ($\mathrm{df}=7$); $n/a$ marks a quantity that was not measured.}
+\label{tab:wide_multimetric_template}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccc@{}}
+\toprule
+Configuration & Success (\%) [raw 95\% CI] & IQM (\%) & RMSE ($^\circ$) & Saturation (ev./ep.) & Trigger (\%) & Recalibrated? \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Panel A: Nominal performance (8 training seeds, 200 episodes/seed)}}\\
+[CONFIGURATION ROW: fill from numbers.json]\
+[CONFIGURATION ROW: fill from numbers.json]\
+[CONFIGURATION ROW: fill from numbers.json]\
+[CONFIGURATION ROW: fill from numbers.json]\
+[CONFIGURATION ROW: fill from numbers.json]\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Panel B: Retrained ablations and frozen-trigger diagnostic (8 seeds)}}\\
+[CONFIGURATION ROW: fill from numbers.json]\
+[CONFIGURATION ROW: fill from numbers.json]\
+[CONFIGURATION ROW: fill from numbers.json]\
+[CONFIGURATION ROW: fill from numbers.json]\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{.96\textwidth}\footnotesize
+Notes: $n/a$ = not measured or not applicable (never use a dash for a missing
+value). $^{\dagger}$Early-stopped at [INTERACTION_BUDGET]/4.0M environment steps after the
+wall-clock budget expired; seed identifiers are shared across rows.
+CI convention: table intervals are \emph{raw} two-sided Student-$t$ limits on
+the mean and may extend outside the physical range (e.g., upper bound
+$100.77\%$); learning-curve bands in figures are \emph{clipped} to $[0,100]\%$.
+\emph{Recalibrated?} states whether the trigger threshold was re-tuned on
+validation data for that configuration; ``No (policy frozen)'' means the
+existing policy was only evaluated with the gate applied, not retrained.
+\end{minipage}
+\end{table*}
+
+% -----------------------------------------------------------------------------
+% 7. Double-Column Figure Placement Safe for cas-dc.cls
+%    (or use \figplaceholder{...}{...}{...}{...} while the figure is pending)
+% -----------------------------------------------------------------------------
+\begin{figure*}[tbp]
+    \centering
+    \includegraphics[width=0.90\textwidth]{fig_example.pdf}
+    \caption{Descriptive caption stating what is plotted, units, seed count,
+    and error-bar definition. (a) First panel. (b) Second panel.}
+    \label{fig:example_wide}
+\end{figure*}
+
+% -----------------------------------------------------------------------------
+% 8. Clean Pseudocode Pattern (short atomic \State lines; no prose dumps)
+% -----------------------------------------------------------------------------
+\begin{algorithm}[tbp]
+\caption{Template for Clean Iterative Algorithm}
+\label{alg:template}
+\begin{algorithmic}[1]
+\Require Step horizon $T$, batch size $B$, target ratio schedule $\{p_m\}$
+\State Initialize policy $\theta$, value ensemble $\{\phi_k\}_{k=1}^{K_Q}$, and buffer $\mathcal{D}$
+\For{iteration $m = 1, \dots, M$}
+    \State Update target query ratio $p_m$
+    \For{episode $e = 1, \dots, B$}
+        \State Reset environment and initialize history $h_0$
+        \For{$t = 0, \dots, T-1$}
+            \State Evaluate decision gate $g(x_t)$ and audit indicator $b_t^{\mathrm{audit}}$
+            \State Execute sampled or persisted action $a_t$ and store transition in $\mathcal{D}$
+        \EndFor
+    \EndFor
+    \State Update policy parameters $\theta$ on gate-triggered queries only
+    \State Update value ensemble $\{\phi_k\}$ and target networks $\{\bar{\phi}_k\}$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\fi % end of \iffalse example blocks

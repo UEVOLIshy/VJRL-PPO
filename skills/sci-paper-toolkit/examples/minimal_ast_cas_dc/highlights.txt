@@ -1,0 +1,5 @@
+[Problem statement in one concise clause]
+[Method and mechanism in one concise clause]
+[Evidence or comparison with a verified metric]
+[Statistical reporting or reproducibility detail]
+[Scope condition supported by the evidence]

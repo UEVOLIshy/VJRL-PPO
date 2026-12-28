@@ -1,0 +1,350 @@
+%% ============================================================================
+%% SCI Paper Toolkit public starter -- Minimal, zero-cruft AST starter for Elsevier cas-dc
+%% ----------------------------------------------------------------------------
+%% cas-dc.cls IS NOT BUNDLED IN THIS FOLDER. Before compiling, copy these three
+%% official Elsevier CAS bundle files next to main.tex (or into a temp build
+%% directory together with main.tex and refs_min.bib):
+%%     cas-dc.cls   cas-common.sty   cas-model2-names.bst
+%% Copy the official Elsevier CAS class files from the current publisher bundle before compiling.
+%% Do not commit class files
+%% into this example folder.
+%%
+%% Build (from the temp build directory):
+%%     pdflatex main && bibtex main && pdflatex main && pdflatex main
+%% Verify:
+%%     pdfinfo main.pdf | grep "Page size"   % -> 595.276 x 841.89 pts (A4)
+%%     pdffonts main.pdf                     % embedded Type 42 / TrueType fonts
+%%
+%% Draft placeholders: \datareq{REQ-xx}{...} and
+%% \figplaceholder{label}{width}{caption_spec}{details} are ON by default.
+%% Switch to \draftmodefalse for the clean submission build AFTER replacing
+%% every placeholder with real data or a real figure environment.
+%%
+%% Verified with the unpatched official cas-common.sty: 0 errors, 0 undefined
+%% references/citations, pdfinfo page size 595.276 x 841.89 pts (A4).  The
+%% official cas-common.sty keywords box itself emits one
+%% "Overfull \hbox (123.6pt too wide)" warning at \maketitle; that is a class
+%% any publisher-class layout warning should be reviewed separately; it is not content in this file.
+%% ============================================================================
+\documentclass[a4paper,fleqn]{cas-dc}
+
+% --- True A4 geometry --------------------------------------------------------
+% cas-dc.cls hard-codes \usepackage[paperwidth=210mm,paperheight=280mm,...]
+% {geometry}, so the a4paper class option alone still yields 210 x 280 mm.
+% Override it here (geometry is already loaded by the class) to get ISO A4:
+\geometry{a4paper}
+
+\usepackage[authoryear,round]{natbib}
+\usepackage{amsthm}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+% cas-dc.cls already loads graphicx, amsmath, amssymb, booktabs and xcolor.
+
+% --- Float tuning: keep these values to avoid blank / sparse float pages ----
+\renewcommand{\floatpagefraction}{0.90}
+\renewcommand{\dblfloatpagefraction}{0.95}
+
+% --- Theorem-like environments ----------------------------------------------
+\newtheorem{assumption}{Assumption}
+\newtheorem{definition}{Definition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% --- Draft-mode placeholders (same definitions as ../latex_blocks.tex) ------
+\newif\ifdraftmode
+\draftmodetrue                 % \draftmodefalse for the clean submission build
+
+\providecolor{datareqframe}{RGB}{0,114,178}
+\providecolor{datareqback}{RGB}{232,244,250}
+\providecolor{figphframe}{RGB}{213,94,0}
+\providecolor{figphback}{RGB}{253,242,233}
+
+\providecommand{\datareq}[2]{%
+  \ifdraftmode
+    \par\addvspace{\smallskipamount}%
+    \noindent
+    \fcolorbox{datareqframe}{datareqback}{%
+      \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+        \footnotesize\textbf{[DATA REQUEST\,#1]}\enspace #2}}%
+    \par\addvspace{\smallskipamount}%
+  \fi}
+
+\providecommand{\figplaceholder}[4]{%
+  \ifdraftmode
+    \begin{figure*}[tbp]
+      \centering
+      \fcolorbox{figphframe}{figphback}{%
+        \begin{minipage}[c][0.22\textheight][c]{\dimexpr#2-2\fboxsep-2\fboxrule\relax}
+          \centering\footnotesize
+          {\color{figphframe}\textbf{[FIGURE PLACEHOLDER: \detokenize{#1}]}}\par\smallskip
+          {\scriptsize width \texttt{\detokenize{#2}}\quad label \texttt{\detokenize{#1}}}\par\smallskip
+          {\scriptsize\textbf{Caption spec:} #3}\par\smallskip
+          {\scriptsize\textbf{Plug in:} #4}
+        \end{minipage}}%
+      \caption{#3}%
+      \label{#1}%
+    \end{figure*}
+  \fi}
+
+\begin{document}
+\let\WriteBookmarks\relax
+
+% ---------------------------------------------------------------------------
+% Front matter -- replace every bracketed placeholder (no empty fields).
+% ---------------------------------------------------------------------------
+\shorttitle{[Short title]}
+\shortauthors{[Author One] et al.}
+
+\title[mode=title]{[Manuscript title]}
+
+\author[1]{{[Author One]}}
+\cormark[1]
+\ead{[author.one@example.org]}
+% \credit{[CONFIRM: CRediT roles]}  % optional in the PDF; enable if required
+
+\affiliation[1]{organization={[Department, University]},
+  addressline={[Street Address]},
+  city={[City]},
+  postcode={[Postcode]},
+  country={[Country]}}
+
+\author[2]{{[Author Two]}}
+\ead{[author.two@example.org]}
+\affiliation[2]{organization={[Department, University]},
+  addressline={[Street Address]},
+  city={[City]},
+  postcode={[Postcode]},
+  country={[Country]}}
+
+\cortext[1]{Corresponding author}
+
+\begin{abstract}
+[PLACEHOLDER: State the operational problem in one sentence, with a concrete
+scope rather than adjectives.] This manuscript studies adaptive decision timing for [target task], in which a policy decides when to query an expensive
+decision module and which action to apply between queries. We formulate the
+timing choice with a composite policy-action value and derive a finite-horizon
+error bound under stated assumptions on prediction calibration and feasible
+successor states. Across [n] independently trained policies evaluated on
+[benchmark], the proposed gate reaches [mean result, 95\% confidence interval]
+at a [query rate] query rate, and the comparison with a matched-rate random
+gate is reported with seed-level intervals. [PLACEHOLDER: one-sentence scope
+boundary, e.g., results apply to the simulated setting and do not establish
+onboard latency.] Code and processed data are available at [repository URL or
+anonymized link].
+\end{abstract}
+
+% Highlights are uploaded as a separate editable file (highlights.txt).
+% Keep this block COMMENTED OUT: an active highlights environment makes
+% cas-dc.cls typeset a standalone page. The five lines match highlights.txt.
+% \begin{highlights}
+% \item Composite policy-action values decide when to query and which action to use
+% \item Adaptive timing is compared with matched query-rate random and periodic gates
+% \item Ablations separate the value gate, the action branch, and safety projection
+% \item Seed-level intervals report variation across independently trained policies
+% \item The finite-horizon bound requires calibrated errors and feasible successors
+% \end{highlights}
+
+\begin{keywords}
+[Keyword 1] \sep [Keyword 2] \sep [Keyword 3] \sep [Keyword 4] \sep [Keyword 5]
+\end{keywords}
+
+\maketitle
+
+% ---------------------------------------------------------------------------
+\section{Introduction}\label{sec:intro}
+
+% L1 -- Field and stakes: concrete operational problem, no hype.
+[PLACEHOLDER L1: one or two sentences on why the timing of expensive decisions
+matters in beyond-visual-range air combat, supported by verified references.]
+In [engineering task], a policy acts on a stream of observations while the cost of recomputing a decision is paid at each decision tick. The interval between recomputations changes both the information available to the policy and the response time available to the system.
+
+% L2 -- State of the art and tension.
+Constrained optimization and model predictive control provide mature tools for
+planning over a receding horizon, together with conditions under which the
+resulting closed loop remains feasible and stable
+\citep{mayne2000constrained,rawlings2017model}. Event-triggered and
+adaptive-timing mechanisms reduce the number of such computations by deciding
+when a new solution is warranted. [PLACEHOLDER L2: state the specific limiting
+condition of existing timing rules, citing verified recent work.]
+
+% L3 -- Gap.
+[PLACEHOLDER L3: one explicit gap sentence, e.g., existing gates decide when
+to query but do not compare the value of querying with the value of the action
+that would be applied if no query were made.]
+
+% L4 -- This work and mechanism.
+We study a composite policy-action value that scores both the action to be
+applied and whether a query is worth issuing, and we train the resulting
+decision module with proximal policy optimization
+\citep{schulman2017proximal}. [PLACEHOLDER L4: one sentence on why this
+mechanism addresses the gap above, without reporting results.]
+
+% L5 -- Contributions (C1-C4), verified evidence, and scope.
+The contributions are organized as follows. (C1) Section~\ref{sec:problem}
+formulates the timing decision for the target task and states the observation
+and action spaces. (C2) Section~\ref{sec:method} specifies the composite value
+gate and the action branch, including the pseudo-code in
+Algorithm~\ref{alg:timing} and the framework overview in
+Figure~\ref{fig:framework}. (C3) Section~\ref{sec:analysis} gives the
+assumptions and a finite-horizon bound on tracking error under a fixed policy.
+(C4) Section~\ref{sec:experiments} reports seed-level comparisons against
+matched query-rate baselines and states the conditions under which the
+comparison holds. The study is conducted in [simulation benchmark]; claims
+about [hardware deployment / other conditions] are outside its scope.
+
+% ---------------------------------------------------------------------------
+\section{Problem formulation}\label{sec:problem}
+
+[PLACEHOLDER: define the task, the state $x_k$, the action set $\mathcal{A}$,
+and the timing flag $q_k \in \{0,1\}$ at decision tick $k$.] At each tick $k$,
+the policy either queries the decision module and applies a fresh action or
+holds the previous action:
+\begin{equation}\label{eq:timing}
+  a_k =
+  \begin{cases}
+    \pi_\theta(x_k), & q_k = 1, \\
+    a_{k-1}, & q_k = 0,
+  \end{cases}
+\end{equation}
+where $\pi_\theta$ denotes the decision module and $a_{k-1}$ the action applied
+at the previous tick.
+
+\datareq{REQ-01}{The episode-level success criterion (evaluation granularity
+and denominator) has not yet been recovered from the evaluation logs; define it
+here and record it in numbers.json under its canonical ID.}
+
+[PLACEHOLDER: state the evaluation metrics and the reporting unit (training
+seed versus evaluation episode) used throughout the paper.]
+
+% ---------------------------------------------------------------------------
+\section{Method}\label{sec:method}
+
+[PLACEHOLDER: describe the composite policy-action value and how the gate
+compares querying against holding at each tick.]
+
+\figplaceholder{fig:framework}{0.9\textwidth}{Overview of the proposed timing
+gate and action branch. (a) The composite value evaluates querying and holding
+at each decision tick. (b) The selected branch updates the action and advances
+the environment.}{Block diagram produced from [script path] using the
+numbers.json IDs [IDs]; final width 190 mm; vector PDF with embedded fonts.}
+
+\datareq{REQ-02}{Gate hyperparameters and the calibration procedure for the
+prediction-error term are not yet consolidated in a single configuration file;
+add the final values and calibration split here.}
+
+Algorithm~\ref{alg:timing} summarizes one decision tick.
+
+\begin{algorithm}[tbp]
+\caption{Adaptive decision timing at one control tick (template).}
+\label{alg:timing}
+\begin{algorithmic}[1]
+\Require State $x_k$, previous action $a_{k-1}$, gate threshold $\delta_k$
+\Ensure Action $a_k$ and query flag $q_k$
+\State Evaluate the composite value score $g(x_k)$ for querying versus holding
+\If{$g(x_k) > \delta_k$}
+  \State Set $q_k \gets 1$ and query the decision module for $\pi_\theta(x_k)$
+  \State Set $a_k \gets \pi_\theta(x_k)$
+\Else
+  \State Set $q_k \gets 0$ and keep $a_k \gets a_{k-1}$
+\EndIf
+\State Apply $a_k$, observe the next state, and advance the decision tick
+\end{algorithmic}
+\end{algorithm}
+
+% ---------------------------------------------------------------------------
+\section{Analysis}\label{sec:analysis}
+
+\begin{assumption}\label{ass:calibration}
+[PLACEHOLDER: state the calibration and feasibility assumptions on one-step
+prediction errors and successor states that the bound requires.]
+\end{assumption}
+
+\begin{theorem}\label{thm:bound}
+[PLACEHOLDER: state the finite-horizon bound on tracking error for a fixed
+policy under Assumption~\ref{ass:calibration}.]
+\end{theorem}
+
+\begin{remark}\label{rem:gap}
+[PLACEHOLDER: state the gap between the assumptions above and the implemented
+policy, for example finite-sample calibration on held ticks.]
+\end{remark}
+
+% ---------------------------------------------------------------------------
+\section{Experiments}\label{sec:experiments}
+
+[PLACEHOLDER: describe the benchmark, training seeds, evaluation episodes, and
+baselines matched by query rate. Every reported number must cite its
+numbers.json ID.]
+
+\datareq{REQ-03}{Target-hardware timing and additional seed runs are pending;
+replace the n/a timing cell and refresh the confidence intervals once the runs
+close, or keep the simulation-only scope statement.}
+
+\begin{table*}[t]
+\centering\small
+\caption{Template multi-metric table. Panel A: nominal comparison; Panel B:
+stress condition and timing. Entries are [n]-seed means; $n/a$ marks
+unmeasured cells.}
+\label{tab:main}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}
+\toprule
+Configuration & Success (\%) [raw 95\% CI] & RMSE & Trigger (\%) & Recalibrated? \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Panel A: Nominal evaluation}}\\
+{[Proposed gate]}        & [mean] [CI] & [value] & [value] & [Yes/No] \\
+{[Matched random gate]}  & [mean] [CI] & [value] & [value] & [Yes/No] \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Panel B: Stress condition and timing}}\\
+{[Proposed gate, stress]} & [mean] [CI] & n/a & n/a & No (policy frozen) \\
+{[Onboard step latency]}  & n/a & n/a & n/a & n/a (not measured) \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{.96\textwidth}\footnotesize
+Notes: $n/a$ = not measured or not applicable (never write a dash). Table
+intervals are raw two-sided Student-$t$ limits and may exceed $[0,100]\%$;
+figure bands are clipped to $[0,100]\%$. [Add a $\dagger$ truncation note
+when a baseline is early-stopped.] Replace bracketed cells from numbers.json
+IDs.
+\end{minipage}
+\end{table*}
+
+% ---------------------------------------------------------------------------
+\section{Conclusions}\label{sec:conclusions}
+
+[PLACEHOLDER: Paragraph 1 -- restate the problem and the mechanism in two to
+three sentences, then summarize only what the reported evidence supports, with
+the same scope and uncertainty as the abstract.]
+
+[PLACEHOLDER: Paragraph 2 -- state the main limitation (for example,
+simulation-only evaluation and unmeasured onboard latency) and the next
+measurement or experiment that would resolve it, without promising results.]
+
+% ---------------------------------------------------------------------------
+% Declarations (complete per target journal / portal requirements)
+% ---------------------------------------------------------------------------
+\section*{CRediT authorship contribution statement}
+[CONFIRM: list each author and their agreed CRediT roles, or remove this
+section if the journal collects the statement through the submission portal.]
+
+\section*{Declaration of competing interest}
+[CONFIRM: declare competing interests or confirm that none exist; do not
+assert this without the authors' confirmation.]
+
+\section*{Data availability}
+[CONFIRM: repository URL, version, license, and access conditions; anonymize
+if the journal uses double-blind review.]
+
+% Generative-AI disclosure must sit immediately above the References.
+\section*{Declaration of generative AI and AI-assisted technologies in the writing process}
+[CONFIRM: if generative AI was used beyond basic spelling and grammar
+correction, record the tool name, version, affected sections, and purpose
+here; the authors must review and approve the responsibility statement.
+Otherwise remove this section.]
+
+\bibliographystyle{cas-model2-names}
+\bibliography{refs_min}
+
+\end{document}

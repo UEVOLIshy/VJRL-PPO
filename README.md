@@ -26,6 +26,8 @@ by a Natural Policy Gradient (NPG) update.
 - `output/` — the seed-level win-rate CSV files for the 11 compared methods (5 seeds each),
   and `plot_paper_figures.py`, which generates the training-curve figures for the main
   comparison experiments; see `output/README.md`.
+- `skills/sci-paper-toolkit/` — a portable public agent skill and zero-dependency SCI
+  manuscript drafting/auditing toolkit (v2.2.0, implementing the v2.1 ruleset).
 - `LICENSE` — Academic Use License (academic, non-commercial use only).
 
 **Not included**

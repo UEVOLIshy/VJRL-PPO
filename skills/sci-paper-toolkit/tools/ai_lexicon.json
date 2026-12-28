@@ -1,0 +1,1795 @@
+{
+  "meta": {
+    "name": "SCI Paper Authoring Toolkit - Anti-AI Lexicon (ai_lexicon.json)",
+    "version": "2.2.0",
+    "date": "release-checked",
+    "toolkit": "SCI_Paper_Toolkit",
+    "primary_consumer": "tools/audit_paper.py",
+    "companion_guide": "05_ANTI_AI_STYLE_GUIDE.md",
+    "pattern_engine": "Python 3.7 re (validated under Python 3.7.3)",
+    "description": "Empirically grounded lexicon of lexical excess vocabulary, structural AI-fingerprint regexes, section thresholds, and false-positive exclusions for auditing and revising Aerospace Science and Technology (AST) / Journal of Guidance, Control, and Dynamics (JGCD) / IEEE Transactions on Automatic Control (TAC) manuscripts. Layer 1 targets excess style words (Kobak et al. 2025; Gray 2024; Juzek & Ward 2025). Layer 2 targets structural, rhetorical, defensive-patch, and register-seam fingerprints that remain visible to reviewers even when Layer-1 buzzwords are zero.",
+    "grounded_sources": [
+      {
+        "id": "kobak2025",
+        "citation": "Kobak et al. (2025), Delving into LLM-assisted writing in biomedical publications through excess vocabulary, Science Advances 11(27); repository berenslab/llm-excess-vocab",
+        "scope": "15M+ PubMed abstracts, 2010-2024; post-ChatGPT spike concentrated in style words rather than content nouns; >=13.5% of 2024 abstracts estimated LLM-assisted (up to 40% in some subcorpora)."
+      },
+      {
+        "id": "juzek2025",
+        "citation": "Juzek & Ward (2025), Why Does ChatGPT 'Delve' So Much? Exploring the Sources of Lexical Overrepresentation in Large Language Models, COLING 2025",
+        "scope": "21 focal words; lexical overrepresentation traced primarily to RLHF / human preference alignment rather than pretraining or architecture alone."
+      },
+      {
+        "id": "gray2024",
+        "citation": "Gray (2024), ChatGPT 'contamination': estimating the prevalence of LLMs in the scholarly literature, arXiv:2403.16887",
+        "scope": "Multi-fold post-2022 surge in Dimensions corpus for intricate, meticulously, pivotal, showcasing."
+      },
+      {
+        "id": "liang2024",
+        "citation": "Liang et al. (2024/2026), Monitoring AI-Modified Content at Scale",
+        "scope": "Corpus-level MLE tracking on NeurIPS/ICLR/EMNLP reviews: 6.5%-16.9% substantially LLM-modified post-ChatGPT; higher near deadlines and lower reviewer confidence."
+      },
+      {
+        "id": "wikipedia_ai_signs",
+        "citation": "Wikipedia, Signs of AI writing (community editorial guide)",
+        "scope": "Structural/rhetorical tells: negative parallelism, rule of three, dramatic em-dash parentheticals, puffery/promotional tone, hedge templates."
+      },
+      {
+        "id": "ast_audit_2026",
+        "citation": "AST manuscript overhaul audit (2026-12-27/28), internal empirical findings",
+        "scope": "Structural fingerprints observed with zero Kobak buzzwords: em-dash parentheticals 19 -> 0, pseudo-cleft/negative-parallelism slogans, defensive disclaimers, literary metaphors, monotonous hedged refrains, cross-section verbatim duplication, register/formatting seams."
+      }
+    ],
+    "schema": {
+      "excess_vocab": "Object mapping regex key -> {category, severity: high|medium|low, weight: float, source: string, replacement_hint: string}. Keys are Python regex fragments compiled with re.IGNORECASE and matched against prose after all strip_before_scan exclusions. Keys include their own inflections and work whether or not the caller wraps them in word boundaries.",
+      "structural_patterns": "Array of {id, name, regex, flags, severity, weight, category, hint}. regex is Python re syntax; flags is a subset of 'ims' (i=IGNORECASE, m=MULTILINE, s=DOTALL). Each match is one finding; aggregate counts per id or per category.",
+      "section_thresholds": "Object mapping section (abstract, introduction, conclusions, general) -> threshold object. Conventions: min_words/max_words bound stripped prose words; max_emdash bounds literal '---' occurrences; max_emph_per_1k bounds \\emph{} per 1000 prose words (excluding fp_emph_latin); max_pct_in_intro and max_pm_in_intro bound numeric percentage claims and plus-minus statistics within the audited section (the _in_intro suffix is historical; for non-introduction sections the statistic is computed over that section); max_cites_per_sentence bounds mean \\cite calls per sentence; max_display_eq_in_intro and max_tables_in_intro bound display-equation and table environments in the section; mega_line_chars is the maximum permitted source-line length in characters; seam_emdash_jump is the maximum allowed absolute jump in em-dash per 1000 words between adjacent top-level sections.",
+      "false_positive_exclusions": "Array of {id, pattern, flags, applies_to, action, reason}. action in {strip_before_scan, exempt_term, suppress_match}. strip_before_scan: remove matched text from the working copy before prose scans (apply first, in listed order). exempt_term: matched span is legitimate technical vocabulary; never penalize (if applies_to is ['*'], term is exempt globally; otherwise suppress hits of those vocab keys overlapping the match). suppress_match: suppress hits of the listed vocab keys when the exclusion regex matches in the same sentence or overlapping span."
+    },
+    "severity_actions": {
+      "high": "Must fix before submission; blocks the style gate.",
+      "medium": "Fix or justify explicitly; reviewer-visible fingerprint.",
+      "low": "Review; acceptable if technically required or used sparingly."
+    },
+    "metric_definitions": {
+      "words": "Whitespace-delimited prose words after stripping comments, citations, inline/display math, and LaTeX commands/braces; numbers count as words; exclude thebibliography and front-matter metadata.",
+      "emdash": "Count of literal '---' in non-comment source. Note: '--' is an en dash (e.g., query--hold) and must NOT be counted as an em dash.",
+      "emph_per_1k": "1000 * count(\\emph{...}) in prose excluding fp_emph_latin (\\emph{et al.}, \\emph{i.e.}, \\emph{e.g.}) divided by max(1, words).",
+      "pct_in_section": "Count of numeric percentage claims in the audited section's prose: \\d+(?:\\.\\d+)?\\s*\\\\?% or \\d+(?:\\.\\d+)?\\s*percent (after comment stripping). Reported as max_pct_in_intro in every section row.",
+      "pm_in_section": "Count of '\\pm' or Unicode plus-minus (U+00B1) tokens in the audited section's prose. Reported as max_pm_in_intro in every section row.",
+      "cites_per_sentence": "count(\\cite...) / max(1, sentence_count); split sentences on [.!?] followed by whitespace.",
+      "display_eq_in_section": "Count of numbered display-equation environments (equation, align, gather, multline, eqnarray) inside the section; reported as max_display_eq_in_intro.",
+      "tables_in_section": "Count of \\begin{table...} environments inside the section; reported as max_tables_in_intro.",
+      "mega_line_chars": "Length in characters of the longest non-comment source line, ignoring lines that start with a backslash (LaTeX commands), table rows, and author blocks. Lines above the threshold indicate unwrapped pasted paragraphs against otherwise hard-wrapped (~80-char) prose.",
+      "seam_emdash_jump": "For adjacent top-level sections with >= 300 prose words each: |emdash_per_1k(S_i) - emdash_per_1k(S_{i+1})|. Flag if above threshold.",
+      "seam_emph_jump": "Same as seam_emdash_jump but for \\emph{} per 1000 prose words.",
+      "max_sentence_words": "Length in words of the longest sentence in body prose.",
+      "avg_sentence_words": "Mean words per sentence in body prose; bounds check monotonous rhythm.",
+      "cross_section_duplication_pct": "Percentage of 8-word shingles in section B that also occur in section A (section pairs: Abstract-Introduction, Introduction-Method, Method-Conclusions, Conclusions-Abstract). Flag pairs above 8% excluding a shared technical-name whitelist (query--hold gate, Q ensemble, composite-policy action value, PPO, audit queries, credit-assignment horizon)."
+    },
+    "audit_hints": [
+      "Order of operations in audit_paper.py: (1) keep a raw copy for register-seam checks (cjk_comment, editing_comment_marker, unwrapped_mega_line, stray_single_letter_line); (2) build a prose copy by applying all strip_before_scan exclusions in listed order; (3) count excess_vocab hits with per-key per-1000-word normalization (flag if weight-sum or count exceeds gate); (4) run structural_patterns on prose copy except patterns marked 'Run on raw source'; (5) compute section metrics and compare with section_thresholds; (6) check cross-section 8-gram duplication; (7) emit JSON report grouped by family/category/severity.",
+      "Suggested aggregate gate: fail if any high-severity finding remains, or if total em-dash pair count > 0, or if any section metric exceeds its threshold. A single occurrence of a high-weight metaphoric label is reportable; repeated generic cliches should be aggregated per 1000 words rather than counted as independent errors.",
+      "When a structural pattern and a vocab entry overlap (e.g., 'not merely' in both excess_vocab 'merely' and structural pattern 'negative_parallelism_not_just_but'), count the structural finding once and do not add the word-level penalty.",
+      "Regexes use Python 3.7 re syntax and are pure ASCII; Unicode ranges are written as \\uXXXX escapes inside JSON strings and are interpreted by Python re at compile time. Do not apply re.UNICODE assumptions beyond str patterns documented here.",
+      "False-positive suppression is context-local: a suppress_match exclusion only cancels hits of the listed vocab key within the same sentence as the exclusion match; hits elsewhere in the paper are unaffected."
+    ]
+  },
+  "excess_vocab": {
+    "delve(?:s|d|ing)?": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 1.0,
+      "source": "Kobak et al. 2025; Gray 2024; Juzek & Ward 2025, COLING (RLHF lexical bias)",
+      "replacement_hint": "Replace with study/analyze/examine/investigate, or delete and state what was done."
+    },
+    "underscore(?:s|d|ing)?": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 1.0,
+      "source": "Kobak et al. 2025, Sci. Adv. 11(27) (excess vocabulary)",
+      "replacement_hint": "Use show/confirm/quantify, or state the specific finding directly."
+    },
+    "showcase(?:s|d|ing)?": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 1.0,
+      "source": "Kobak et al. 2025; Gray 2024",
+      "replacement_hint": "Use demonstrate/evaluate/report, or give the measured result."
+    },
+    "intricate(?:ly)?": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 1.0,
+      "source": "Kobak et al. 2025; Gray 2024",
+      "replacement_hint": "Describe the actual mechanism or complexity (number of states, couplings, timescales)."
+    },
+    "intricac(?:y|ies)": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 0.9,
+      "source": "Kobak et al. 2025; Gray 2024",
+      "replacement_hint": "Name the specific complication instead of 'the intricacies of'."
+    },
+    "pivotal": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 1.0,
+      "source": "Kobak et al. 2025; Gray 2024",
+      "replacement_hint": "State the concrete role: 'is required for', 'determines', 'accounts for X% of'."
+    },
+    "testament": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 1.0,
+      "source": "Kobak et al. 2025, Sci. Adv. 11(27) (excess vocabulary)",
+      "replacement_hint": "Delete; state what the evidence or result actually shows."
+    },
+    "meticulous(?:ly)?": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 1.0,
+      "source": "Kobak et al. 2025; Gray 2024",
+      "replacement_hint": "Delete; describe the protocol, tuning grid, or verification procedure."
+    },
+    "tapestry": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 1.0,
+      "source": "Kobak et al. 2025, Sci. Adv. 11(27) (excess vocabulary)",
+      "replacement_hint": "Delete; name the interacting components and their coupling."
+    },
+    "foster(?:s|ed|ing)?": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 0.9,
+      "source": "Kobak et al. 2025, Sci. Adv. 11(27) (excess vocabulary)",
+      "replacement_hint": "Use support/enable/promote only if needed; preferably state the measured effect."
+    },
+    "garner(?:s|ed|ing)?": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 0.9,
+      "source": "Kobak et al. 2025, Sci. Adv. 11(27) (excess vocabulary)",
+      "replacement_hint": "Use receive/obtain/attract, or give the count."
+    },
+    "surpass(?:es|ed|ing)?": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 0.9,
+      "source": "Kobak et al. 2025; Gray 2024",
+      "replacement_hint": "Use 'exceeds <baseline> by <value> on <metric>' with the actual number."
+    },
+    "encompass(?:es|ed|ing)?": {
+      "category": "style_word",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Kobak et al. 2025, Sci. Adv. 11(27) (excess vocabulary)",
+      "replacement_hint": "Use include/cover, or list the covered cases."
+    },
+    "comprehensive(?:ly)?": {
+      "category": "style_word",
+      "severity": "medium",
+      "weight": 0.75,
+      "source": "Kobak et al. 2025, Sci. Adv. 11(27) (excess vocabulary)",
+      "replacement_hint": "Delete, or specify coverage ('5 baselines, 10 seeds, 3 scenarios'); not penalized in survey/review titles."
+    },
+    "crucial(?:ly)?": {
+      "category": "rhetorical_filler",
+      "severity": "high",
+      "weight": 0.9,
+      "source": "Kobak et al. 2025, Sci. Adv. 11(27) (excess vocabulary)",
+      "replacement_hint": "Delete the intensifier; state why the item matters in technical terms."
+    },
+    "realm(?:s)?": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 0.9,
+      "source": "Kobak et al. 2025, Sci. Adv. 11(27) (excess vocabulary)",
+      "replacement_hint": "Use field/domain/problem class, or delete."
+    },
+    "landscape(?:s)?": {
+      "category": "style_word",
+      "severity": "medium",
+      "weight": 0.7,
+      "source": "Kobak et al. 2025, Sci. Adv. 11(27) (excess vocabulary)",
+      "replacement_hint": "Use 'field', 'existing methods', or the concrete design space; keep in loss/fitness landscape."
+    },
+    "bolster(?:s|ed|ing)?": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 0.9,
+      "source": "Kobak et al. 2025, Sci. Adv. 11(27) (excess vocabulary)",
+      "replacement_hint": "Use support/improve/increase with the measured quantity."
+    },
+    "elevate(?:s|d|ing)?": {
+      "category": "style_word",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Kobak et al. 2025, Sci. Adv. 11(27) (excess vocabulary)",
+      "replacement_hint": "Use increase/raise/improve, or delete."
+    },
+    "highlight(?:s|ed|ing)?": {
+      "category": "style_word",
+      "severity": "medium",
+      "weight": 0.6,
+      "source": "Kobak et al. 2025, Sci. Adv. 11(27) (excess vocabulary)",
+      "replacement_hint": "Use show/indicate/report; keep 'highlight' only for genuine emphasis on a specific point."
+    },
+    "unveil(?:s|ed|ing)?": {
+      "category": "style_word",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing; Engineering-prose convention (AST/TAC/JGCD)",
+      "replacement_hint": "Use present/propose/introduce."
+    },
+    "illuminate(?:s|d|ing)?": {
+      "category": "style_word",
+      "severity": "medium",
+      "weight": 0.7,
+      "source": "Wikipedia: Signs of AI writing; Engineering-prose convention (AST/TAC/JGCD)",
+      "replacement_hint": "Use clarify/explain/show; state the finding or mechanism."
+    },
+    "elucidate(?:s|d|ing)?": {
+      "category": "style_word",
+      "severity": "medium",
+      "weight": 0.7,
+      "source": "Wikipedia: Signs of AI writing; Engineering-prose convention (AST/TAC/JGCD)",
+      "replacement_hint": "Use explain/identify/quantify."
+    },
+    "vibrant": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; describe the activity with numbers or specific topics."
+    },
+    "unparalleled": {
+      "category": "promotional_puffery",
+      "severity": "high",
+      "weight": 0.9,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Give the comparison and metric, or delete."
+    },
+    "unprecedented": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "State what is new relative to named prior work."
+    },
+    "paramount": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use essential/required, or state the consequence."
+    },
+    "noteworthy": {
+      "category": "rhetorical_filler",
+      "severity": "low",
+      "weight": 0.4,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; let the result carry its own weight."
+    },
+    "commendable": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; evaluate the result, not the effort."
+    },
+    "pioneering": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use 'early work on ...' and cite it."
+    },
+    "beacon": {
+      "category": "metaphor",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "AST manuscript audit 2026-12-27/28; Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; state the function literally (exempt: radar/IFF/navigation beacon)."
+    },
+    "unleash(?:es|ed|ing)?": {
+      "category": "promotional_puffery",
+      "severity": "high",
+      "weight": 0.9,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use enable/allow, or describe the capability and its measured effect."
+    },
+    "unlock(?:s|ed|ing)?": {
+      "category": "promotional_puffery",
+      "severity": "high",
+      "weight": 0.85,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use enable/allow/remove the constraint, or state the measured gain."
+    },
+    "harness(?:es|ed|ing)?": {
+      "category": "business_cliche",
+      "severity": "medium",
+      "weight": 0.6,
+      "source": "Wikipedia: Signs of AI writing; Engineering-prose convention (AST/TAC/JGCD)",
+      "replacement_hint": "Use exploit/use; preferably name the signal, variable, or data used."
+    },
+    "revolutioniz(?:e|es|ed|ing)": {
+      "category": "promotional_puffery",
+      "severity": "high",
+      "weight": 0.95,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; state the measured improvement over the baseline."
+    },
+    "transformative": {
+      "category": "promotional_puffery",
+      "severity": "high",
+      "weight": 0.9,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; state the mechanism and effect size."
+    },
+    "groundbreaking": {
+      "category": "promotional_puffery",
+      "severity": "high",
+      "weight": 0.95,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; state the gap and the delta relative to named prior work."
+    },
+    "paradigm shift(?:s|ed|ing)?": {
+      "category": "promotional_puffery",
+      "severity": "high",
+      "weight": 0.9,
+      "source": "Wikipedia: Signs of AI writing; Engineering-prose convention (AST/TAC/JGCD)",
+      "replacement_hint": "Name the assumption that changed and give the evidence."
+    },
+    "holistic(?:ally)?": {
+      "category": "business_cliche",
+      "severity": "medium",
+      "weight": 0.7,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Specify which components and interactions are modeled."
+    },
+    "synerg(?:y|ies|istic|istically)": {
+      "category": "business_cliche",
+      "severity": "high",
+      "weight": 0.9,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Describe the interaction or coupling term explicitly."
+    },
+    "multifaceted": {
+      "category": "business_cliche",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "List the aspects, or delete."
+    },
+    "nuanced": {
+      "category": "style_word",
+      "severity": "medium",
+      "weight": 0.6,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "State the distinction or caveat directly."
+    },
+    "seamless(?:ly)?": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 0.85,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use 'without re-tuning / without extra labels', or describe the interface explicitly."
+    },
+    "interplay": {
+      "category": "style_word",
+      "severity": "medium",
+      "weight": 0.7,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use 'interaction between X and Y' or 'coupling'."
+    },
+    "cornerstone": {
+      "category": "metaphor",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use basis/component/requirement."
+    },
+    "ever-evolving": {
+      "category": "promotional_puffery",
+      "severity": "high",
+      "weight": 0.85,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; name what changes and why it matters."
+    },
+    "rapidly evolving": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.7,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Cite the specific trend or delete."
+    },
+    "shed(?:s|ding)? light": {
+      "category": "metaphor",
+      "severity": "medium",
+      "weight": 0.7,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use clarify/measure/characterize and name the quantity or mechanism."
+    },
+    "pav(?:e|es|ed|ing) the way": {
+      "category": "metaphor",
+      "severity": "medium",
+      "weight": 0.75,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use enables/prepares, or state the concrete prerequisite."
+    },
+    "bridg(?:e|es|ed|ing) the gap": {
+      "category": "metaphor",
+      "severity": "medium",
+      "weight": 0.7,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Name the gap and what closes it."
+    },
+    "deep dive": {
+      "category": "business_cliche",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use detailed analysis/section, or simply present the analysis."
+    },
+    "game[-\\s]chang(?:er|ers|ing)": {
+      "category": "promotional_puffery",
+      "severity": "high",
+      "weight": 0.9,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; state the performance delta."
+    },
+    "cutting[-\\s]edge": {
+      "category": "promotional_puffery",
+      "severity": "low",
+      "weight": 0.5,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Prefer 'state-of-the-art' only with a citation/comparison; otherwise delete."
+    },
+    "at the forefront": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use 'recent work' with citations."
+    },
+    "a growing body of": {
+      "category": "rhetorical_filler",
+      "severity": "low",
+      "weight": 0.5,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Cite the specific works directly."
+    },
+    "diligent(?:ly)?": {
+      "category": "style_word",
+      "severity": "medium",
+      "weight": 0.7,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; describe the verification or tuning procedure."
+    },
+    "streamline(?:s|d|ing)?": {
+      "category": "business_cliche",
+      "severity": "medium",
+      "weight": 0.6,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use simplify/reduce computation, with the measured saving."
+    },
+    "underpin(?:s|ned|ning)?": {
+      "category": "style_word",
+      "severity": "medium",
+      "weight": 0.6,
+      "source": "Engineering-prose convention (AST/TAC/JGCD)",
+      "replacement_hint": "Use support/require/determine."
+    },
+    "spearhead(?:s|ed|ing)?": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use lead/coordinate, or cite the effort."
+    },
+    "propel(?:s|led|ling)?": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use drive/enable and give the mechanism."
+    },
+    "catalyz(?:e|es|ed|ing)": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use accelerate/trigger and give the measured effect."
+    },
+    "reshap(?:e|es|ed|ing)": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.75,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "State the concrete change."
+    },
+    "reimagin(?:e|es|ed|ing)": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use reformulate/redesign and state the formulation."
+    },
+    "transcend(?:s|ed|ing)?": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.8,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use 'extends beyond X' only with specifics."
+    },
+    "remarkabl(?:e|y)": {
+      "category": "rhetorical_filler",
+      "severity": "low",
+      "weight": 0.45,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete the intensifier; give the value and comparison."
+    },
+    "striking(?:ly)?": {
+      "category": "rhetorical_filler",
+      "severity": "low",
+      "weight": 0.45,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete the intensifier; show the statistic."
+    },
+    "interestingly": {
+      "category": "rhetorical_filler",
+      "severity": "low",
+      "weight": 0.4,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; explain why the observation matters."
+    },
+    "notably": {
+      "category": "rhetorical_filler",
+      "severity": "medium",
+      "weight": 0.55,
+      "source": "Wikipedia: Signs of AI writing; Engineering-prose convention (AST/TAC/JGCD)",
+      "replacement_hint": "Delete at sentence start; give the specific reason the point matters."
+    },
+    "importantly": {
+      "category": "rhetorical_filler",
+      "severity": "medium",
+      "weight": 0.55,
+      "source": "Wikipedia: Signs of AI writing; Engineering-prose convention (AST/TAC/JGCD)",
+      "replacement_hint": "Delete; state the consequence directly."
+    },
+    "merely": {
+      "category": "rhetorical_filler",
+      "severity": "low",
+      "weight": 0.4,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; especially in 'not merely' constructions."
+    },
+    "deliberately": {
+      "category": "rhetorical_filler",
+      "severity": "low",
+      "weight": 0.35,
+      "source": "AST manuscript audit 2026-12-27/28",
+      "replacement_hint": "Keep only for genuine design-intent statements; delete from hype collocations ('deliberately aligns')."
+    },
+    "salient": {
+      "category": "rhetorical_filler",
+      "severity": "medium",
+      "weight": 0.6,
+      "source": "AST manuscript audit 2026-12-27/28",
+      "replacement_hint": "Use 'relevant' or name the state feature/event; exempt in saliency maps and salient features/regions."
+    },
+    "arbitrate(?:s|d|ing)?": {
+      "category": "metaphor",
+      "severity": "medium",
+      "weight": 0.65,
+      "source": "AST manuscript audit 2026-12-27/28",
+      "replacement_hint": "Use decide/compare/choose; exempt in bus/memory arbitration."
+    },
+    "reframe(?:s|d|ing)?": {
+      "category": "metaphor",
+      "severity": "low",
+      "weight": 0.5,
+      "source": "AST manuscript audit 2026-12-27/28",
+      "replacement_hint": "Use reformulate/express as, or delete."
+    },
+    "echo(?:ing|es|ed)\\s+(?:the|this|that|earlier|prior)\\b": {
+      "category": "metaphor",
+      "severity": "medium",
+      "weight": 0.7,
+      "source": "AST manuscript audit 2026-12-27/28",
+      "replacement_hint": "Delete; state directly what matches or repeats what."
+    },
+    "utiliz(?:e|es|ed|ing|ation)": {
+      "category": "verbosity",
+      "severity": "medium",
+      "weight": 0.65,
+      "source": "Engineering-prose convention (AST/TAC/JGCD)",
+      "replacement_hint": "Use use/using/use of, or restructure with a concrete verb."
+    },
+    "facilitat(?:e|es|ed|ing|ion)": {
+      "category": "verbosity",
+      "severity": "low",
+      "weight": 0.5,
+      "source": "Engineering-prose convention (AST/TAC/JGCD)",
+      "replacement_hint": "Use help/enable/allow, or name the mechanism."
+    },
+    "endeavou?r(?:s|ed|ing)?": {
+      "category": "verbosity",
+      "severity": "medium",
+      "weight": 0.7,
+      "source": "Engineering-prose convention (AST/TAC/JGCD)",
+      "replacement_hint": "Use study/attempt/work, or delete."
+    },
+    "leverag(?:e|es|ed|ing)": {
+      "category": "business_cliche",
+      "severity": "medium",
+      "weight": 0.65,
+      "source": "Wikipedia: Signs of AI writing; Engineering-prose convention (AST/TAC/JGCD)",
+      "replacement_hint": "Use use/exploit; exempt in leverage score / high-leverage statistics."
+    },
+    "in today's": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.7,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete temporal hype; state the context directly."
+    },
+    "play(?:s|ed|ing)?\\s+a\\s+(?:crucial|pivotal|vital|key|central)\\s+role": {
+      "category": "promotional_puffery",
+      "severity": "high",
+      "weight": 0.85,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "State the function: 'X reduces Y by Z' or 'X determines Y'."
+    },
+    "it\\s+is\\s+worth\\s+noting\\s+that": {
+      "category": "rhetorical_filler",
+      "severity": "medium",
+      "weight": 0.7,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; state the fact."
+    },
+    "in\\s+the\\s+realm\\s+of": {
+      "category": "style_word",
+      "severity": "high",
+      "weight": 0.85,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use 'in' or name the field."
+    },
+    "a\\s+myriad\\s+of": {
+      "category": "verbosity",
+      "severity": "low",
+      "weight": 0.45,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use many/several, or give the count."
+    },
+    "a\\s+plethora\\s+of": {
+      "category": "verbosity",
+      "severity": "medium",
+      "weight": 0.55,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use many, or give the count."
+    },
+    "burgeoning": {
+      "category": "promotional_puffery",
+      "severity": "low",
+      "weight": 0.5,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use growing, or cite the specific trend."
+    },
+    "ever[-\\s]growing": {
+      "category": "promotional_puffery",
+      "severity": "medium",
+      "weight": 0.65,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; state the scale or trend."
+    },
+    "fast[-\\s]paced": {
+      "category": "promotional_puffery",
+      "severity": "low",
+      "weight": 0.5,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Delete; be specific about time scales."
+    },
+    "actionable": {
+      "category": "business_cliche",
+      "severity": "low",
+      "weight": 0.5,
+      "source": "Wikipedia: Signs of AI writing",
+      "replacement_hint": "Use 'can be used to ...' or state the concrete decision."
+    }
+  },
+  "structural_patterns": [
+    {
+      "id": "em_dash_pair",
+      "name": "Dramatic paired em-dash parenthetical",
+      "regex": "---[^-\\n]{1,180}---",
+      "flags": "i",
+      "severity": "high",
+      "weight": 1.6,
+      "category": "em_dash",
+      "hint": "Rewrite as a separate sentence, a comma clause, or parentheses; keep at most 0 in Abstract/Intro/Conclusions."
+    },
+    {
+      "id": "em_dash_prose",
+      "name": "Any literal triple-hyphen em dash in prose",
+      "regex": "---",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.5,
+      "category": "em_dash",
+      "hint": "In LaTeX, '--' is an en dash (e.g., query--hold) and '---' is an em dash; engineering prose rarely needs em dashes."
+    },
+    {
+      "id": "em_dash_unicode",
+      "name": "Unicode en/em dash in LaTeX source",
+      "regex": "[\\u2013\\u2014]",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.4,
+      "category": "register_seam",
+      "hint": "Replace Unicode dashes with LaTeX '--' (en dash) or '---' (em dash) for consistent typesetting and PDF text extraction."
+    },
+    {
+      "id": "negative_parallelism_not_just_but",
+      "name": "Negative parallelism ('not just/only/merely X ... but Y')",
+      "regex": "\\bnot\\s+(?:just|only|merely)\\b[^.\\n]{1,60}\\bbut\\b",
+      "flags": "i",
+      "severity": "high",
+      "weight": 1.2,
+      "category": "negative_parallelism",
+      "hint": "State the positive claim directly: 'We formulate ... as ...' instead of 'not merely X, but Y'."
+    },
+    {
+      "id": "negative_parallelism_not_x_but_y",
+      "name": "Negative parallel ('not a/the X, but a/the Y')",
+      "regex": "\\bnot\\s+(?:a|an|the)\\s+[\\w-]+(?:\\s+[\\w-]+){0,3}\\s*,?\\s+but\\s+(?:a|an|the|to)\\b",
+      "flags": "i",
+      "severity": "high",
+      "weight": 1.1,
+      "category": "negative_parallelism",
+      "hint": "Replace the contrast with a single precise statement of what the method is or does."
+    },
+    {
+      "id": "not_only_but_also",
+      "name": "'not only ... but also' construction",
+      "regex": "\\bnot\\s+only\\b[^.\\n]{1,80}\\bbut\\s+also\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.4,
+      "category": "negative_parallelism",
+      "hint": "Grammatically valid but overused; keep at most once per paper or split into two clauses."
+    },
+    {
+      "id": "rather_than_merely",
+      "name": "'rather than merely' hedge-contrast",
+      "regex": "\\brather\\s+than\\s+merely\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.5,
+      "category": "negative_parallelism",
+      "hint": "Use 'instead of' or state the concrete difference."
+    },
+    {
+      "id": "pseudo_cleft_what_is",
+      "name": "Pseudo-cleft slogan ('What replaces X is Y')",
+      "regex": "\\bwhat\\s+(?:replaces|matters|distinguishes|drives|makes|separates|links|remains)\\b[^.\\n]{1,60}\\bis\\b",
+      "flags": "i",
+      "severity": "high",
+      "weight": 1.0,
+      "category": "pseudo_cleft",
+      "hint": "Write an ordinary subject-verb-object sentence naming the mechanism or quantity."
+    },
+    {
+      "id": "pseudo_cleft_it_is_not_just",
+      "name": "Pseudo-cleft 'It is not just X; it is Y'",
+      "regex": "\\bit\\s+is\\s+not\\s+(?:just|merely|simply|only|about)\\b[^.\\n]{1,60}\\b(?:it\\s+is|but)\\b",
+      "flags": "i",
+      "severity": "high",
+      "weight": 1.1,
+      "category": "pseudo_cleft",
+      "hint": "Delete the rhetorical frame; state the technical point."
+    },
+    {
+      "id": "expletive_it_is_important_to",
+      "name": "Expletive 'It is important/worth to note/mention'",
+      "regex": "\\bit\\s+(?:is|should\\s+be)\\s+(?:important|worth|noteworthy|necessary)\\s+(?:to\\s+)?(?:note|distinguish|mention|emphasize|stress|highlight)\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.8,
+      "category": "discourse_opener",
+      "hint": "Delete the frame and state the point; if a distinction matters, make it in one direct sentence."
+    },
+    {
+      "id": "it_should_be_emphasized",
+      "name": "'It should be emphasized/noted/stressed'",
+      "regex": "\\bit\\s+should\\s+be\\s+(?:emphasized|noted|mentioned|stressed)\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.6,
+      "category": "discourse_opener",
+      "hint": "Delete; let the sentence carry the emphasis."
+    },
+    {
+      "id": "not_a_heuristic",
+      "name": "'not a heuristic/rule' defensive slogan",
+      "regex": "\\bnot\\s+a\\s+(?:heuristic|rule|trick|gimmick)\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.8,
+      "category": "defensive_disclaimer",
+      "hint": "Delete the slogan; the formal definition and results already establish what the method is."
+    },
+    {
+      "id": "not_tied_to",
+      "name": "'not tied to' defensive assertion",
+      "regex": "\\bnot\\s+tied\\s+to\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.7,
+      "category": "defensive_disclaimer",
+      "hint": "State the actual dependency or independence explicitly."
+    },
+    {
+      "id": "not_a_universal_law",
+      "name": "'not a universal law' pre-emptive disclaimer",
+      "regex": "\\bnot\\s+a\\s+universal\\s+law\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.9,
+      "category": "defensive_disclaimer",
+      "hint": "State the scope conditions once (Assumption/Remark) instead of disclaiming in prose."
+    },
+    {
+      "id": "without_claiming",
+      "name": "'without claiming' pre-emptive hedge",
+      "regex": "\\bwithout\\s+claiming\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.9,
+      "category": "defensive_disclaimer",
+      "hint": "State what you do show and under which conditions; move limits to a Limitations paragraph."
+    },
+    {
+      "id": "claim_neither_nor",
+      "name": "'claim neither ... nor' nested rebuttal",
+      "regex": "\\bclaim(?:s|ed|ing)?\\s+neither\\b[^.\\n]{1,60}\\bnor\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.9,
+      "category": "defensive_disclaimer",
+      "hint": "Delete; replace with a positive statement of the supported claim."
+    },
+    {
+      "id": "no_metric_claimed",
+      "name": "'no ... metric is claimed' disclaimer",
+      "regex": "\\bno\\s+[^.\\n]{1,40}?\\s+(?:is|are)\\s+claimed\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.9,
+      "category": "defensive_disclaimer",
+      "hint": "Delete; if a metric is not reported, say what is reported instead."
+    },
+    {
+      "id": "strictly_qualitative",
+      "name": "'strictly qualitative' defensive label",
+      "regex": "\\bstrictly\\s+qualitative\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.8,
+      "category": "defensive_disclaimer",
+      "hint": "Describe the analysis type plainly ('qualitative analysis of ...'), or report the quantitative measure."
+    },
+    {
+      "id": "explicit_regularity_assumption",
+      "name": "'explicit regularity assumption' meta-comment",
+      "regex": "\\bexplicit\\s+regularity\\s+assumption\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.6,
+      "category": "defensive_disclaimer",
+      "hint": "Name the assumption (e.g., Assumption 2: Lipschitz continuity) and state it mathematically."
+    },
+    {
+      "id": "explicit_modeling_gap",
+      "name": "'explicit modeling gap' meta-comment",
+      "regex": "\\bexplicit\\s+modeling\\s+gap\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.6,
+      "category": "defensive_disclaimer",
+      "hint": "Describe what is omitted from the model in plain terms."
+    },
+    {
+      "id": "we_make_no_claim",
+      "name": "'we do not/make no claim'",
+      "regex": "\\bwe\\s+(?:do\\s+not|make\\s+no)\\s+claim\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.8,
+      "category": "defensive_disclaimer",
+      "hint": "Delete; state the supported claim and let a Limitations subsection carry the boundary."
+    },
+    {
+      "id": "should_not_be_read_as",
+      "name": "'should not be read/interpreted as'",
+      "regex": "\\bshould\\s+not\\s+be\\s+(?:read|interpreted|construed|taken)\\s+as\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.8,
+      "category": "defensive_disclaimer",
+      "hint": "Delete; rewrite the preceding sentence so it cannot be misread."
+    },
+    {
+      "id": "remark_defensive_opener",
+      "name": "Defensive Remark./Note. patch opener",
+      "regex": "\\b(?:Remark|Note)\\.\\s+(?:We\\s+(?:do\\s+not|make\\s+no)|This\\s+(?:is\\s+not|does\\s+not|should\\s+not)|Nothing\\s+here|The\\s+above\\s+(?:is|does)\\s+not)\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.8,
+      "category": "defensive_disclaimer",
+      "hint": "Use Remark for a technical implication or scope condition, not to pre-empt a reviewer; state it once in the assumptions."
+    },
+    {
+      "id": "double_paren_defensive",
+      "name": "Nested parentheses (rebuttal inside parenthesis)",
+      "regex": "\\([^()\\n]{5,120}\\([^()\\n]{5,120}\\)[^()\\n]{0,120}\\)",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.7,
+      "category": "defensive_disclaimer",
+      "hint": "Unnest: promote the inner clause to its own sentence or a footnote; delete defensive asides."
+    },
+    {
+      "id": "cited_for_completeness",
+      "name": "'cited for completeness' defensive citation note",
+      "regex": "\\bcited\\s+for\\s+completeness\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.7,
+      "category": "defensive_disclaimer",
+      "hint": "Delete; cite only work that is actually used, and say how it is used."
+    },
+    {
+      "id": "extends_broadly",
+      "name": "'extends broadly' unquantified generalization",
+      "regex": "\\bextends?\\s+broadly\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.6,
+      "category": "defensive_disclaimer",
+      "hint": "State the exact class of tasks/systems to which the argument applies."
+    },
+    {
+      "id": "strictly_restricted",
+      "name": "'strictly restricted' defensive qualifier",
+      "regex": "\\bstrictly\\s+restricted\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.5,
+      "category": "defensive_disclaimer",
+      "hint": "State the restriction mathematically or remove it."
+    },
+    {
+      "id": "unified_training_procedure",
+      "name": "'unified training procedure' novelty phrase",
+      "regex": "\\bunified\\s+training\\s+procedure\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.35,
+      "category": "defensive_disclaimer",
+      "hint": "Legitimate as a neutral subsection label; in Abstract/Intro/Conclusions replace with the specific procedure name and what it does."
+    },
+    {
+      "id": "conditional_boundary_conditions",
+      "name": "'conditional boundary conditions' metaphor",
+      "regex": "\\bconditional\\s+boundary\\s+conditions?\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.8,
+      "category": "metaphor",
+      "hint": "Use 'conditions under which the claim holds' or the formal Assumption/Theorem hypothesis."
+    },
+    {
+      "id": "headline_gain",
+      "name": "'headline gain' essayistic label",
+      "regex": "\\bheadline\\s+gain\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.6,
+      "category": "metaphor",
+      "hint": "Use 'the main result' or report the metric name and value."
+    },
+    {
+      "id": "directional_support",
+      "name": "'directional support' essayistic label",
+      "regex": "\\bdirectional\\s+support\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.5,
+      "category": "metaphor",
+      "hint": "State what the data support and with what uncertainty."
+    },
+    {
+      "id": "directionally_necessary",
+      "name": "'directionally necessary' essayistic label",
+      "regex": "\\bdirectionally\\s+necessary\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.7,
+      "category": "metaphor",
+      "hint": "Use 'necessary in the sense that ...' or state the monotonic relation explicitly."
+    },
+    {
+      "id": "absorbing_blind_spots",
+      "name": "'absorbing blind spots' metaphor",
+      "regex": "\\babsorbing\\s+blind\\s+spots?\\b",
+      "flags": "i",
+      "severity": "high",
+      "weight": 0.9,
+      "category": "metaphor",
+      "hint": "Say what the mechanism does to unvisited/held states: e.g., 'reduces action coverage in states where the gate holds'."
+    },
+    {
+      "id": "hard_brake",
+      "name": "'hard brake' metaphor",
+      "regex": "\\bhard\\s+brake\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.8,
+      "category": "metaphor",
+      "hint": "Use 'forced query' or 'immediate re-evaluation when ...'; exempt for aircraft wheel/speed/air brakes."
+    },
+    {
+      "id": "implicit_warm_up",
+      "name": "'implicit warm-up' label",
+      "regex": "\\bimplicit\\s+warm[-\\s]?up\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.5,
+      "category": "metaphor",
+      "hint": "Describe the initial transient or initialization explicitly."
+    },
+    {
+      "id": "explicit_error_budget",
+      "name": "'explicit error budget' label",
+      "regex": "\\bexplicit\\s+error\\s+budget\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.5,
+      "category": "metaphor",
+      "hint": "If a numerical tolerance allocation exists, state it as an inequality/threshold; otherwise delete."
+    },
+    {
+      "id": "starving_evidence",
+      "name": "'starving held regions of evidence' metaphor",
+      "regex": "\\bstarving\\s+[^.\\n]{1,40}?\\s+evidence\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.8,
+      "category": "metaphor",
+      "hint": "Use 'reduces action coverage in held regions' or 'limits value-estimation data for ...'."
+    },
+    {
+      "id": "practical_reliability_proxy",
+      "name": "'practical reliability proxy' label",
+      "regex": "\\bpractical\\s+reliability\\s+prox(?:y|ies)\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.6,
+      "category": "metaphor",
+      "hint": "Name the actual measured quantity (e.g., 'mean absolute TD error', 'Spearman correlation')."
+    },
+    {
+      "id": "three_rung_ladder",
+      "name": "'three-rung ladder / decision-timing ladder' metaphor",
+      "regex": "\\b(?:three[-\\s]rung|decision[-\\s]timing\\s+ladder)\\b",
+      "flags": "i",
+      "severity": "high",
+      "weight": 1.0,
+      "category": "metaphor",
+      "hint": "List the actual mechanisms: fixed repetition, state-triggered interruption, and value-based query--hold gating."
+    },
+    {
+      "id": "maneuver_execution_ribbon",
+      "name": "'maneuver-execution ribbon' metaphor",
+      "regex": "\\bmaneuver[-\\s]execution\\s+ribbon\\b",
+      "flags": "i",
+      "severity": "high",
+      "weight": 1.0,
+      "category": "metaphor",
+      "hint": "Use 'executed action sequence' or 'maneuver sequence over the engagement'."
+    },
+    {
+      "id": "typically_absorbed",
+      "name": "'typically absorbed' vague claim",
+      "regex": "\\btypically\\s+absorbed\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.5,
+      "category": "metaphor",
+      "hint": "State the measured or bounded effect."
+    },
+    {
+      "id": "vanishes_altogether",
+      "name": "'vanishes altogether' dramatic phrasing",
+      "regex": "\\bvanishes\\s+altogether\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.5,
+      "category": "metaphor",
+      "hint": "Use 'becomes zero' / 'equals zero' with the condition."
+    },
+    {
+      "id": "serves_this_purpose",
+      "name": "'serves this purpose' filler",
+      "regex": "\\bserves\\s+this\\s+purpose\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.5,
+      "category": "metaphor",
+      "hint": "State directly what the component does."
+    },
+    {
+      "id": "conservative_by_construction",
+      "name": "'conservative by construction' slogan",
+      "regex": "\\bconservative\\s+by\\s+construction\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.7,
+      "category": "metaphor",
+      "hint": "State the inequality or safety margin that makes it conservative."
+    },
+    {
+      "id": "default_to_query_rule",
+      "name": "'default-to-query rule' coined label",
+      "regex": "\\bdefault[-\\s]to[-\\s]query\\s+rule\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.6,
+      "category": "metaphor",
+      "hint": "Define the rule once symbolically; refer to it by symbol, not a slogan."
+    },
+    {
+      "id": "generic_hook",
+      "name": "'generic hook' label",
+      "regex": "\\bgeneric\\s+hook\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.6,
+      "category": "metaphor",
+      "hint": "Name the interface or function concretely (inputs/outputs)."
+    },
+    {
+      "id": "inactive_safety_cap",
+      "name": "'inactive safety cap' label",
+      "regex": "\\binactive\\s+safety\\s+cap\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.6,
+      "category": "metaphor",
+      "hint": "Describe the constraint and the condition under which it activates."
+    },
+    {
+      "id": "conceptual_basis",
+      "name": "'conceptual basis' abstract label",
+      "regex": "\\bconceptual\\s+basis\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.35,
+      "category": "metaphor",
+      "hint": "Usually legitimate; prefer 'rationale' or name the theorem/equation that provides the basis."
+    },
+    {
+      "id": "invert_that_source",
+      "name": "'invert that source' metaphor",
+      "regex": "\\binvert\\s+that\\s+source\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.8,
+      "category": "metaphor",
+      "hint": "State what is reversed or substituted in the estimator."
+    },
+    {
+      "id": "exposes_the_cost",
+      "name": "'exposes the cost' dramatic framing",
+      "regex": "\\bexposes?\\s+the\\s+cost\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.8,
+      "category": "metaphor",
+      "hint": "State the trade-off numerically: 'raises ... by ... while reducing ...'."
+    },
+    {
+      "id": "we_invert",
+      "name": "'We invert ...' dramatic opener",
+      "regex": "\\bwe\\s+invert\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.7,
+      "category": "metaphor",
+      "hint": "Use 'we express/rewrite/estimate ... as ...'."
+    },
+    {
+      "id": "shows_compatibility_with",
+      "name": "'shows compatibility with' vague claim",
+      "regex": "\\bshows?\\s+compatibility\\s+with\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.5,
+      "category": "metaphor",
+      "hint": "State the condition or result that establishes the claim."
+    },
+    {
+      "id": "unprofiled",
+      "name": "'unprofiled' undefined label",
+      "regex": "\\bunprofiled\\b",
+      "flags": "i",
+      "severity": "low",
+      "weight": 0.4,
+      "category": "metaphor",
+      "hint": "Define the term or replace with the property being described."
+    },
+    {
+      "id": "object_of_improvement",
+      "name": "'object of improvement' awkward phrase",
+      "regex": "\\bobject\\s+of\\s+improvement\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.6,
+      "category": "metaphor",
+      "hint": "Say what is being improved and how it is measured."
+    },
+    {
+      "id": "deliberately_aligns",
+      "name": "'deliberately aligns' hype collocation",
+      "regex": "\\bdeliberately\\s+aligns?\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.7,
+      "category": "metaphor",
+      "hint": "State the design choice and its mechanism."
+    },
+    {
+      "id": "progressively_admit",
+      "name": "'progressively admit' vague process",
+      "regex": "\\bprogressively\\s+admit\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.6,
+      "category": "metaphor",
+      "hint": "Describe the gating/audit schedule explicitly (frequency, condition)."
+    },
+    {
+      "id": "overall_opener",
+      "name": "Paragraph opener 'Overall,'",
+      "regex": "\\bOverall,\\s",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.6,
+      "category": "discourse_opener",
+      "hint": "Use at most once in Conclusions; otherwise start with the subject."
+    },
+    {
+      "id": "notably_opener",
+      "name": "Paragraph opener 'Notably,'",
+      "regex": "\\bNotably,\\s",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.6,
+      "category": "discourse_opener",
+      "hint": "Delete; start with the specific observation and its quantity."
+    },
+    {
+      "id": "taken_together_opener",
+      "name": "Paragraph opener 'Taken together,'",
+      "regex": "\\bTaken\\s+together,\\s",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.6,
+      "category": "discourse_opener",
+      "hint": "Delete; state which results support which conclusion."
+    },
+    {
+      "id": "in_parallel_opener",
+      "name": "Paragraph opener 'In parallel,'",
+      "regex": "\\bIn\\s+parallel,\\s",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.6,
+      "category": "discourse_opener",
+      "hint": "Delete; describe the concurrent component or experiment directly."
+    },
+    {
+      "id": "in_summary_opener",
+      "name": "'In summary/In conclusion/To summarize,'",
+      "regex": "\\b(?:In\\s+summary|In\\s+conclusion|To\\s+summarize),\\s",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.7,
+      "category": "discourse_opener",
+      "hint": "Use once, only as the true closing paragraph; conclusions should summarize findings, not announce summary."
+    },
+    {
+      "id": "suggests_that_may",
+      "name": "Double hedge 'suggests that ... may'",
+      "regex": "\\bsuggest(?:s|ing)?\\s+that\\b[^.\\n]{1,80}\\bmay\\b",
+      "flags": "i",
+      "severity": "high",
+      "weight": 0.9,
+      "category": "modal_hedging",
+      "hint": "Choose one epistemic level and attach a statistic: 'X was 4.2% lower (95% CI ...)'."
+    },
+    {
+      "id": "consistent_with_ing_ed",
+      "name": "'consistent with ... -ing/-ed' vague corroboration",
+      "regex": "\\bconsistent\\s+with\\b[^.\\n]{1,80}\\b\\w+(?:ing|ed)\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.7,
+      "category": "modal_hedging",
+      "hint": "State the comparison and evidence: 'reduces to the bound ... when ...'."
+    },
+    {
+      "id": "appears_to",
+      "name": "'appears to' hedge",
+      "regex": "\\bappears?\\s+to\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.7,
+      "category": "modal_hedging",
+      "hint": "Report the value or significance test instead of hedging perception."
+    },
+    {
+      "id": "may_not_be_solely",
+      "name": "'may not be ... solely'",
+      "regex": "\\bmay\\s+not\\s+be\\b[^.\\n]{1,40}\\bsolely\\b",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.7,
+      "category": "modal_hedging",
+      "hint": "State the other contributing factor and cite the evidence."
+    },
+    {
+      "id": "can_potentially",
+      "name": "'can potentially' double hedge",
+      "regex": "\\bcan\\s+potentially\\b",
+      "flags": "i",
+      "severity": "high",
+      "weight": 0.9,
+      "category": "modal_hedging",
+      "hint": "Use 'can' or 'may', not both; add the condition under which it holds."
+    },
+    {
+      "id": "may_potentially",
+      "name": "'may potentially' double hedge",
+      "regex": "\\bmay\\s+potentially\\b",
+      "flags": "i",
+      "severity": "high",
+      "weight": 0.9,
+      "category": "modal_hedging",
+      "hint": "Use 'may'; add the condition and evidence."
+    },
+    {
+      "id": "might_possibly",
+      "name": "'might possibly' double hedge",
+      "regex": "\\bmight\\s+possibly\\b",
+      "flags": "i",
+      "severity": "high",
+      "weight": 0.9,
+      "category": "modal_hedging",
+      "hint": "Use 'might'; add the condition and evidence."
+    },
+    {
+      "id": "triad_semicolon",
+      "name": "Semicolon triad 'A; B; and C'",
+      "regex": "\\b[\\w-]+(?:\\s+[\\w-]+){0,4};\\s+[\\w-]+(?:\\s+[\\w-]+){0,4};\\s+and\\s+[\\w-]+",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.7,
+      "category": "rhythm",
+      "hint": "Keep only if three clauses are genuinely complete; otherwise use a comma list or split into two sentences."
+    },
+    {
+      "id": "stacked_triads",
+      "name": "Two comma triads ('A, B, and C ... D, E, and F') in one sentence",
+      "regex": "(?:[\\w-]+(?:\\s+[\\w-]+){0,2},\\s+[\\w-]+(?:\\s+[\\w-]+){0,2},\\s+and\\s+[\\w-]+)[^.\\n]{0,120}(?:[\\w-]+(?:\\s+[\\w-]+){0,2},\\s+[\\w-]+(?:\\s+[\\w-]+){0,2},\\s+and\\s+[\\w-]+)",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.8,
+      "category": "rhythm",
+      "hint": "Two comma triads ('A, B, and C ... D, E, and F') in one sentence; vary list length or split the sentence."
+    },
+    {
+      "id": "first_second_third_mechanical",
+      "name": "Mechanical 'First, ... Second, ... Third,' enumeration",
+      "regex": "\\bFirst,\\s[^.\\n]{10,160}\\.\\s+Second,\\s[^.\\n]{10,160}\\.\\s+Third,",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.7,
+      "category": "rhythm",
+      "hint": "Keep only when order matters; otherwise use contribution list or prose with logical connectives."
+    },
+    {
+      "id": "cjk_comment",
+      "name": "Leftover Chinese editing comment",
+      "regex": "%[^\\n]*[\\u4e00-\\u9fff]",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.9,
+      "category": "register_seam",
+      "hint": "Run on raw source (comments not stripped); delete all editing comments before submission."
+    },
+    {
+      "id": "editing_comment_marker",
+      "name": "Editing marker in comment (<--, TODO, FIXME, XXX)",
+      "regex": "%[^\\n]*(?:<--|-->|TODO|FIXME|XXX)",
+      "flags": "i",
+      "severity": "medium",
+      "weight": 0.8,
+      "category": "register_seam",
+      "hint": "Run on raw source; delete before submission."
+    },
+    {
+      "id": "unwrapped_mega_line",
+      "name": "Single source line > 800 chars (unwrapped paste seam)",
+      "regex": "^[^\\n]{801,}$",
+      "flags": "m",
+      "severity": "medium",
+      "weight": 0.6,
+      "category": "register_seam",
+      "hint": "Normalize wrapping to ~80-100 columns; skip comment-only lines, lines starting with a backslash, and tabular/author blocks. Threshold also enforced via section_thresholds.mega_line_chars."
+    },
+    {
+      "id": "stray_single_letter_line",
+      "name": "Stray single-letter line from editing",
+      "regex": "^[ \\t]*[a-z][ \\t]*$",
+      "flags": "m",
+      "severity": "low",
+      "weight": 0.6,
+      "category": "register_seam",
+      "hint": "Delete stray characters; check the surrounding paragraph for other edit leftovers."
+    },
+    {
+      "id": "caption_label_comma",
+      "name": "Caption/subfigure label punctuated as '(a),' before a capitalised label",
+      "regex": "\\([a-h]\\),\\s+[A-Z]",
+      "flags": "",
+      "severity": "low",
+      "weight": 0.5,
+      "category": "register_seam",
+      "hint": "In captions use '(a) Label' without the comma; in running text 'as shown in Fig. 3(a), ...' is legitimate."
+    }
+  ],
+  "section_thresholds": {
+    "abstract": {
+      "min_words": 150,
+      "max_words": 260,
+      "max_emdash": 0,
+      "max_emph_per_1k": 0.0,
+      "max_pct_in_intro": 3,
+      "max_pm_in_intro": 1,
+      "max_cites_per_sentence": 0.5,
+      "max_display_eq_in_intro": 0,
+      "max_tables_in_intro": 0,
+      "mega_line_chars": 1000,
+      "seam_emdash_jump": 2.0
+    },
+    "introduction": {
+      "min_words": 600,
+      "max_words": 1800,
+      "max_emdash": 0,
+      "max_emph_per_1k": 2.0,
+      "max_pct_in_intro": 2,
+      "max_pm_in_intro": 0,
+      "max_cites_per_sentence": 1.5,
+      "max_display_eq_in_intro": 1,
+      "max_tables_in_intro": 1,
+      "mega_line_chars": 1000,
+      "seam_emdash_jump": 2.0
+    },
+    "conclusions": {
+      "min_words": 180,
+      "max_words": 600,
+      "max_emdash": 0,
+      "max_emph_per_1k": 2.0,
+      "max_pct_in_intro": 2,
+      "max_pm_in_intro": 0,
+      "max_cites_per_sentence": 0.5,
+      "max_display_eq_in_intro": 0,
+      "max_tables_in_intro": 0,
+      "mega_line_chars": 1000,
+      "seam_emdash_jump": 2.0
+    },
+    "general": {
+      "min_words": 3500,
+      "max_words": 15000,
+      "max_emdash": 4,
+      "max_emph_per_1k": 2.5,
+      "max_pct_in_intro": 3,
+      "max_pm_in_intro": 1,
+      "max_cites_per_sentence": 1.5,
+      "max_display_eq_in_intro": 1,
+      "max_tables_in_intro": 1,
+      "mega_line_chars": 1000,
+      "seam_emdash_jump": 2.0,
+      "max_sentence_words": 65,
+      "min_avg_sentence_words": 10,
+      "max_avg_sentence_words": 32,
+      "seam_emph_jump": 2.0
+    }
+  },
+  "false_positive_exclusions": [
+    {
+      "id": "fp_latex_cite_strip",
+      "pattern": "\\\\cite[a-zA-Z]*\\*?(?:\\[[^\\]]*\\]){0,2}\\{[^}]*\\}",
+      "flags": "i",
+      "applies_to": [
+        "*"
+      ],
+      "action": "strip_before_scan",
+      "reason": "Citation keys/titles are not prose; strip before vocabulary and metric scans."
+    },
+    {
+      "id": "fp_latex_ref_strip",
+      "pattern": "\\\\(?:label|ref|eqref|autoref|cref|Cref|pageref)\\{[^}]*\\}",
+      "flags": "i",
+      "applies_to": [
+        "*"
+      ],
+      "action": "strip_before_scan",
+      "reason": "Reference labels are not prose."
+    },
+    {
+      "id": "fp_latex_path_strip",
+      "pattern": "\\\\(?:includegraphics|url|href|bibitem|input|include|bibliography|bibliographystyle)(?:\\[[^\\]]*\\])?\\{[^}]*\\}",
+      "flags": "i",
+      "applies_to": [
+        "*"
+      ],
+      "action": "strip_before_scan",
+      "reason": "File paths, URLs, and bib keys are not prose."
+    },
+    {
+      "id": "fp_latex_comment_strip",
+      "pattern": "(?<!\\\\)%[^\\n]*",
+      "flags": "",
+      "applies_to": [
+        "*"
+      ],
+      "action": "strip_before_scan",
+      "reason": "LaTeX comments must be stripped before counting percentages, words, and dashes; escaped '\\%' is kept as a real percent sign."
+    },
+    {
+      "id": "fp_math_inline_strip",
+      "pattern": "(?<!\\\\)\\$[^$\\n]*\\$",
+      "flags": "",
+      "applies_to": [
+        "*"
+      ],
+      "action": "strip_before_scan",
+      "reason": "Inline math (symbols, variable names) is not prose; avoids false hits such as 'landscape' or 'pivot' in math."
+    },
+    {
+      "id": "fp_math_display_strip",
+      "pattern": "\\\\begin\\{(?:equation|align|gather|multline|eqnarray)\\*?\\}.*?\\\\end\\{(?:equation|align|gather|multline|eqnarray)\\*?\\}",
+      "flags": "s",
+      "applies_to": [
+        "*"
+      ],
+      "action": "strip_before_scan",
+      "reason": "Display math is not prose; strip for vocabulary scans (count environments separately for display_eq metrics)."
+    },
+    {
+      "id": "fp_bibliography_strip",
+      "pattern": "\\\\begin\\{thebibliography\\}.*?\\\\end\\{thebibliography\\}|\\\\bibliography\\{[^}]*\\}",
+      "flags": "s",
+      "applies_to": [
+        "*"
+      ],
+      "action": "strip_before_scan",
+      "reason": "Reference titles contain flagged style words (e.g., 'comprehensive survey', 'scalable landscape'); scan manuscript prose only."
+    },
+    {
+      "id": "fp_frontmatter_strip",
+      "pattern": "\\\\(?:author|address|affiliation|email|orcid|thanks|tblfootnote|keywords)\\{[^}]*\\}",
+      "flags": "i",
+      "applies_to": [
+        "*"
+      ],
+      "action": "strip_before_scan",
+      "reason": "Author metadata and keywords are not prose; strip to avoid false hits on names/affiliations."
+    },
+    {
+      "id": "fp_emph_latin",
+      "pattern": "\\\\emph\\{(?:et\\s+al\\.?|i\\.e\\.|e\\.g\\.|vs\\.?|cf\\.?|ad\\s+hoc)\\}",
+      "flags": "i",
+      "applies_to": [
+        "*"
+      ],
+      "action": "exempt_term",
+      "reason": "Standard LaTeX italics for Latin abbreviations and 'et al.' are not emphasis padding."
+    },
+    {
+      "id": "fp_robust_control",
+      "pattern": "\\brobust(?:ness|ly)?\\b",
+      "flags": "i",
+      "applies_to": [
+        "*"
+      ],
+      "action": "exempt_term",
+      "reason": "Core control/RL term (robust control, robust stability, robust PPO); never penalize."
+    },
+    {
+      "id": "fp_optimal_control",
+      "pattern": "\\boptimi[sz](?:e|es|ed|ing|ation)\\b|\\boptimal(?:ly)?\\b|\\bsuboptimal(?:ly)?\\b",
+      "flags": "i",
+      "applies_to": [
+        "*"
+      ],
+      "action": "exempt_term",
+      "reason": "Core optimization/control vocabulary (optimal control, suboptimal policy); never penalize."
+    },
+    {
+      "id": "fp_stable_control",
+      "pattern": "\\bstab(?:le|ly|ility|ilize|ilizes|ilized|ilizing|ilization)\\b",
+      "flags": "i",
+      "applies_to": [
+        "*"
+      ],
+      "action": "exempt_term",
+      "reason": "Core control-theory vocabulary (Lyapunov stability, stabilization); never penalize."
+    },
+    {
+      "id": "fp_standard_domain_terms",
+      "pattern": "\\bstate[- ]of[- ]the[- ]art\\b|\\bnext[- ]generation\\b|\\bautonomous\\b|\\bdeep\\s+reinforcement\\s+learning\\b|\\bmodel[- ]predictive\\s+control\\b",
+      "flags": "i",
+      "applies_to": [
+        "*"
+      ],
+      "action": "exempt_term",
+      "reason": "Standard aerospace/control vocabulary; must not be penalized as promotional hype."
+    },
+    {
+      "id": "fp_code_identifiers",
+      "pattern": "\\\\texttt\\{[^}]*\\}|\\b[a-zA-Z]+_[a-zA-Z0-9_]+\\b",
+      "flags": "i",
+      "applies_to": [
+        "*"
+      ],
+      "action": "strip_before_scan",
+      "reason": "Code identifiers, variable names, and math symbols (e.g., v_underscore) are not prose."
+    },
+    {
+      "id": "fp_comprehensive_survey",
+      "pattern": "\\bcomprehensive\\s+(?:survey|review|overview|assessment|evaluation|benchmark|comparison)\\b",
+      "flags": "i",
+      "applies_to": [
+        "comprehensive(?:ly)?"
+      ],
+      "action": "suppress_match",
+      "reason": "Survey/review titles and neutral coverage descriptions are legitimate uses of 'comprehensive'."
+    },
+    {
+      "id": "fp_landscape_ml",
+      "pattern": "\\b(?:loss|fitness|optimization|objective|energy|reward|policy|hyperparameter|parameter)\\s+landscape\\b",
+      "flags": "i",
+      "applies_to": [
+        "landscape(?:s)?"
+      ],
+      "action": "suppress_match",
+      "reason": "'Loss landscape' and related optimization-surfaces terms are standard ML/control vocabulary."
+    },
+    {
+      "id": "fp_landscape_layout",
+      "pattern": "\\blandscape\\s+(?:orientation|format|page|figure|mode)\\b",
+      "flags": "i",
+      "applies_to": [
+        "landscape(?:s)?"
+      ],
+      "action": "suppress_match",
+      "reason": "Page/figure layout terminology."
+    },
+    {
+      "id": "fp_pivot_matrix",
+      "pattern": "\\bpivot(?:s|ed|ing)?\\b|\\bpartial\\s+pivot(?:ing)?\\b|\\bpivot\\s+(?:element|row|column|point|selection)\\b",
+      "flags": "i",
+      "applies_to": [
+        "pivotal"
+      ],
+      "action": "suppress_match",
+      "reason": "Matrix pivoting in numerical linear algebra; only the adjective 'pivotal' is flagged."
+    },
+    {
+      "id": "fp_leverage_stats",
+      "pattern": "\\bleverage\\s+(?:score|scores|values?|sampling|estimator|function|distribution)\\b|\\bhigh[- ]leverage\\b",
+      "flags": "i",
+      "applies_to": [
+        "leverag(?:e|es|ed|ing)"
+      ],
+      "action": "suppress_match",
+      "reason": "Leverage scores in statistics and high-leverage RL transition selection are technical terms."
+    },
+    {
+      "id": "fp_beacon_avionics",
+      "pattern": "\\b(?:radar|IFF|TACAN|transponder|navigation|homing|landing)\\s+beacons?\\b|\\bbeacon\\s+(?:code|signal|transponder|track|mode)\\b",
+      "flags": "i",
+      "applies_to": [
+        "beacon"
+      ],
+      "action": "suppress_match",
+      "reason": "Aviation navigation beacons (IFF/TACAN/radar beacon) are standard aerospace hardware terms."
+    },
+    {
+      "id": "fp_arbitration_bus",
+      "pattern": "\\b(?:bus|channel|memory|medium|media|packet|cache)\\s+arbitrat(?:ion|e)\\b|\\barbiter\\b",
+      "flags": "i",
+      "applies_to": [
+        "arbitrate(?:s|d|ing)?"
+      ],
+      "action": "suppress_match",
+      "reason": "Bus/memory arbitration and arbiters are standard avionics and computer-architecture terms."
+    },
+    {
+      "id": "fp_harness_hardware",
+      "pattern": "\\b(?:wiring|umbilical|electrical|cable|sensor|test)\\s+harness(?:es)?\\b",
+      "flags": "i",
+      "applies_to": [
+        "harness(?:es|ed|ing)?"
+      ],
+      "action": "suppress_match",
+      "reason": "Physical wiring/umbilical/test harnesses are legitimate aerospace hardware terms."
+    },
+    {
+      "id": "fp_saliency_vision",
+      "pattern": "\\bsaliency\\b|\\bsalient\\s+(?:features?|regions?|cues?|maps?|points?|detection|object)\\b",
+      "flags": "i",
+      "applies_to": [
+        "salient"
+      ],
+      "action": "suppress_match",
+      "reason": "Saliency maps and salient features/regions are established computer-vision/RL terms."
+    },
+    {
+      "id": "fp_radar_echo",
+      "pattern": "\\b(?:radar|target|strong|weak|ground|sea|surface)\\s+echo(?:es)?\\b",
+      "flags": "i",
+      "applies_to": [
+        "echo(?:ing|es|ed)\\s+(?:the|this|that|earlier|prior)\\b"
+      ],
+      "action": "suppress_match",
+      "reason": "Radar/target echoes are physical measurements, not rhetorical echoing."
+    },
+    {
+      "id": "fp_aircraft_brake",
+      "pattern": "\\b(?:air|speed|dive|wheel|landing|emergency|aerodynamic)\\s+brake\\b",
+      "flags": "i",
+      "applies_to": [
+        "hard_brake"
+      ],
+      "action": "suppress_match",
+      "reason": "Physical aircraft brakes; only the metaphor 'hard brake' is flagged."
+    },
+    {
+      "id": "fp_error_budget_gnc",
+      "pattern": "\\b(?:navigation|pointing|attitude|tracking|control|timing|sensor|angular|line-of-sight)\\s+error\\s+budget\\b",
+      "flags": "i",
+      "applies_to": [
+        "explicit_error_budget"
+      ],
+      "action": "suppress_match",
+      "reason": "Quantified error budgets are standard GNC practice; only the vague phrase 'explicit error budget' is flagged."
+    },
+    {
+      "id": "fp_vocab_no_duplicate_penalty",
+      "pattern": "\\b(?:et\\s+al\\.|i\\.e\\.|e\\.g\\.)",
+      "flags": "i",
+      "applies_to": [
+        "*"
+      ],
+      "action": "exempt_term",
+      "reason": "Latin abbreviations are normal scholarly style and must not be rewritten or flagged."
+    }
+  ]
+}
