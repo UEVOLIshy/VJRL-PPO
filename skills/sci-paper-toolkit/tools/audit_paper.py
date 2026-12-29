@@ -2780,6 +2780,46 @@ def evaluate_v22_structure_checks(sections, orig_clean_lines, task_cfg):
             "0 standalone Assumptions subsections in Problem formulation",
             "No standalone Assumptions subsection detected in Problem formulation.",
         ))
+    # (c) Core-only / space discipline: warn on standalone symbol/parameter lookup tables
+    #     in non-appendix body sections unless explicitly required by the target journal.
+    lookup_rx = re.compile(
+        r"(?i)(?:\bsymbols?\b|\bnotation\b|\bnomenclature\b|\bparameters?\b|"
+        r"\bhyperparameters?\b|\u7b26\u53f7\u8868|\u53c2\u6570\u8868|\u53c2\u6570\u5bf9\u7167)"
+    )
+    results_rx = re.compile(
+        r"(?i)(?:\bresults?\b|\bperformance\b|\bcomparison\b|\bablation\b|"
+        r"\bstress\b|\blatency\b|\bsensitivity\b|\bsuccess\b)"
+    )
+    lookup_hits = []
+    for s in sections:
+        if s["kind"] == "appendix":
+            continue
+        for tb in s.get("tables", []):
+            hay = "%s %s" % (tb.get("caption", ""), tb.get("label", ""))
+            if lookup_rx.search(hay) and not results_rx.search(hay) and not (
+                tb.get("has_percent") or tb.get("has_pm")
+            ):
+                lookup_hits.append((s["title"], tb.get("label", "") or "(unlabeled)", tb.get("line", s["start_line"])))
+    if lookup_hits:
+        checks.append(make_check(
+            "Structure", "body_standalone_lookup_table",
+            "Standalone symbol/parameter lookup table in body",
+            len(lookup_hits), "warn",
+            "0 standalone lookup tables unless journal-required",
+            "Standalone symbol/parameter table(s) detected: "
+            + "; ".join("%s (L%d in %s)" % (lbl, ln, st) for st, lbl, ln in lookup_hits)
+            + ". Main-body space is scarce: unless required by the target journal "
+            "(e.g., Nomenclature), define concise symbols/parameters inline or move "
+            "exhaustive lookup tables to an appendix or supplementary material.",
+        ))
+    else:
+        checks.append(make_check(
+            "Structure", "body_standalone_lookup_table",
+            "Standalone symbol/parameter lookup table in body",
+            0, "ok",
+            "0 standalone lookup tables unless journal-required",
+            "No standalone symbol/parameter lookup tables detected in main body.",
+        ))
     return checks
 
 

@@ -75,7 +75,7 @@ python tools/audit_paper.py path/to/manuscript.tex --strict --mode submit --form
 - 无 `--allow-fragment` 时，0 个受审词或 0 个识别章节报 `source_coverage` gate=fail；片段自检加 `--allow-fragment`，合并后必须对唯一主源不加该参数重跑。
 - 重点看：摘要 150–260 词、引言 900–1,400 词（≥1,800 fail；任一行间公式 fail；表格含 `%`/`\pm` fail；引用墙 ≥15 fail；引言 `---` >0 fail）、结论 180–350 词（>550 fail；2–3 段最佳）、AI 指纹总分（≥45 fail，≥27 warn）、Seam Discontinuity、Cross-Section Duplicate Phrases、Comment Hygiene、Highlights、占位清单。
 - v2.1 新增：句长门禁（单句 `>65` 词 warn；Abstract / Introduction / Conclusions 中 `>80` 词 fail，接入 `--strict`；贡献条目每句 ≤45 词且禁止复述定理前提）、正文防御密度（摘要/结论保持 0 命中；Limitations 之外防御词合计 `<8`，超预算 warn；`\datareq` 不计）、母题重复（`K=5 every tick`、`only the QP`、`both branches incur` 类事实键跨节正式陈述 `≥4` 次触发，单一归位）。
-- v2.2 新增：**引言洁净加强**（表优先 0 张，任意表 warn、数值表 fail；图最多 1 张且须为示意图，`>1` fail；行内符号/公式 `>3` 处 warn）、**贡献条目门禁**（2–5 条、仅限本文独有、客观谨慎、少符号少数字、章节引用可选）、**研究基础章节分工**（`Problem formulation` 中出现独立 `Assumptions` 小节触发 warn）。
+- v2.2 新增：**引言洁净加强**（表优先 0 张，任意表 warn、数值表 fail；图最多 1 张且须为示意图，`>1` fail；行内符号/公式 `>3` 处 warn）、**贡献条目门禁**（2–5 条、仅限本文独有、客观谨慎、少符号少数字、章节引用可选）、**研究基础章节分工**（`Problem formulation` 中出现独立 `Assumptions` 小节触发 warn）、**核心服务一切与非必要对照表提醒**（`body_standalone_lookup_table`：正文中出现独立符号/参数/超参数对照表时 warn，除非期刊要求）。
 - 阈值与判定细节见 `06 §8` 与 `05 §6.1`。
 
 ### 2. LaTeX 卫生与编译健康（必跑）

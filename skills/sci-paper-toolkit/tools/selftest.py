@@ -748,6 +748,30 @@ def main():
             ok = check("audit_paper.py warns on standalone Assumptions subsection in PF (v2.2)",
                        v22_map.get("pf_standalone_assumptions") == "warn",
                        "status={0}".format(v22_map.get("pf_standalone_assumptions"))) and ok
+
+            v22_lookup_tex = os.path.join(tmp, "v22_lookup_table.tex")
+            _write_file(v22_lookup_tex, (
+                "\\documentclass{article}\n"
+                "\\begin{document}\n"
+                "\\section{Problem formulation}\n"
+                "Table~\\ref{tab:params} lists symbols and units for the problem.\n"
+                "\\begin{table}\\caption{Symbols and units for the system.}\\label{tab:params}"
+                "\\begin{tabular}{ll}x & m\\end{tabular}\\end{table}\n"
+                "\\section{Experiments}\n"
+                "Table~\\ref{tab:res} summarizes benchmark performance across seeds.\n"
+                "\\begin{table}\\caption{Nominal performance comparison.}\\label{tab:res}"
+                "\\begin{tabular}{lr}A & 90\\%\\end{tabular}\\end{table}\n"
+                "\\end{document}\n"
+            ))
+            r = _run([PY, ap, v22_lookup_tex, "--strict", "--allow-fragment", "--format", "json"])
+            rep_lk = _json_from_stdout(_decode(r.stdout))
+            lk_map = {}
+            if isinstance(rep_lk, dict):
+                for c in rep_lk.get("gates", []):
+                    lk_map[c.get("id")] = c.get("status")
+            ok = check("audit_paper.py warns (non-blocking) on standalone symbol/parameter table (v2.2)",
+                       r.returncode == 0 and lk_map.get("body_standalone_lookup_table") == "warn",
+                       "rc={0} status={1}".format(r.returncode, lk_map.get("body_standalone_lookup_table"))) and ok
         else:
             print("[SKIP] check_tex_hygiene.py v2.1 tests (tool missing)")
     finally:
