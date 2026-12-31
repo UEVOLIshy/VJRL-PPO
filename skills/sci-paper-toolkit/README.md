@@ -2,7 +2,7 @@
 
 A reusable agent skill and zero-dependency Python audit suite for drafting and auditing English SCI engineering manuscripts.
 
-The package implements the v2.1 ruleset and is released as package version 2.2.0 after removing manuscript-specific examples, local paths, private review material, and generated reports. The rulebook remains bilingual where the source material is bilingual; commands and agent entry points are portable.
+The package implements the v2.2 SCI manuscript ruleset (package version 2.2.1) after removing manuscript-specific examples, local paths, private review material, and generated reports. The rulebook remains bilingual where the source material is bilingual; commands and agent entry points are portable.
 
 ## What it covers
 

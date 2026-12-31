@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.1
+
+- Added concise Abstract ratio & numeric-restraint rules (1–2 sentences background, 2–5 sentences method/principle/function, 1–2 sentences experiments/results, 0–1 sentence significance; 0–3 key numbers total, with `abstract_conciseness_and_numbers` warning in `audit_paper.py`).
+- Tightened Contributions rules: 2–5 items, strictly paper-unique originality (never claim prior frameworks as your contribution, only your own improvements), explicit six valid SCI contribution categories, minimal symbols/numbers, optional section refs.
+- Added Core-Only discipline and space-allocation rules (`body_standalone_lookup_table` warning against unnecessary standalone symbol/parameter/hyperparameter tables in the main body unless required by the journal).
+- Tightened Introduction cleanliness (`intro_figures` fail >1 schematic figure, `intro_tables` warn >0, `intro_inline_math` warn >3), Problem formulation scope (`pf_standalone_assumptions` warn against isolated Assumptions subsections), and float citation/interpretation checks (`unused_label_fig`/`unused_label_tab` upgraded to high, `bare_float_ref` reminder).
+
 ## 2.2.0
 
 - Packaged the v2.1 SCI Paper Toolkit as a portable public agent skill.

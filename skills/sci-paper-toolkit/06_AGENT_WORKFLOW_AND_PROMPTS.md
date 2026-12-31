@@ -758,27 +758,27 @@ DELIVERABLE: the files above plus a coordinator summary: pool size and recency c
 - 或者完全不写效率卖点，只报有效性结果。
 - 未测的代价（如 STM32 时序、HIL）不写进摘要，也不写成代价；它们属于 Conclusions/Limitations 或内部 Gap Table 的限定措辞。判据：`measured` 的同句配对 = 合法；`unmeasured / not claimed / remains open` = 禁止。
 
-**五句结构（非防御版）**
+**简洁四段配比与克制数字（v2.2，非防御版）**
 
-1. 场景与一个可验证的瓶颈（一句话）。
-2. 现有方法做什么、遗漏什么（不贬低、不铺陈）。
-3. 本文形式化与方法名 + 核心机制（一句话）。
-4. 在所述假设下证明了什么；没有理论则写方法的可检验性质（正向陈述，不写“未证明”）。
-5. 主定量结果（均值/差值、CI、种子数、匹配基线），可附一条简短范围限定（如 `in simulation`）。
+1. **研究背景与核心瓶颈（1–2 句）**：交代场景与可验证的关键难题，不写空背景。
+2. **本文方法及其原理、作用、功能（2–5 句）**：写清方法名、核心机制、作用与功能；如有核心理论，用 1 句正面陈述已证性质（不写“未证明”）。
+3. **实验与核心结果（1–2 句）**：简洁概括验证设置与最关键结果，不把所有基线、消融与统计明细塞进摘要。
+4. **方法意义（0–1 句，可选）**：克制说明工程/学术意义或适用范围，不写空泛口号。
+5. **数字克制（0–3 个）**：全摘要数字总数控制在 **0–3 个**（0 个数字完全合法）；有数字时只保留最关键的 1–3 个头条数，其余统计量留给 Results。
 
-**Prompt Template · Non-Defensive Abstract**
+**Prompt Template · Non-Defensive Concise Abstract**
 
 ```text
 ROLE: Abstract writer for a [JOURNAL / ARTICLE TYPE] manuscript. Run only after results, tables, and the Introduction are frozen.
-TASK: Write the Abstract (150-250 words; JGCD 100-200; TNNLS <250) into drafts/sec_abstract.tex. Exactly five sentences in the five-function order of 02_SECTION_BLUEPRINTS.md section 2.2.
+TASK: Write a concise Abstract (target 120-220 words, max 250; JGCD 100-200; TNNLS <250) into drafts/sec_abstract.tex following 02_SECTION_BLUEPRINTS.md section 2.2.
 
-ALLOWED CONTENT:
-1. Context and one verifiable bottleneck.
-2. What existing methods do and what they miss.
-3. Problem formulation, method name, and core mechanism in one sentence.
-4. What is proved under the stated assumptions, stated positively (or the method's testable property if there is no theorem).
-5. Main quantitative result: value/difference, 95% CI, number of seeds, matched baseline; at most one neutral scope qualifier such as "in simulation".
-6. Paired tradeoff (allowed, not a defense): if an efficiency or latency gain is quoted, state its measured cost in the same sentence (e.g., median step time cut by [measured percentage] with p95 [tail latency] and p99 [tail latency] ms), or omit the efficiency pitch entirely. Measured costs are permitted; unmeasured disclaimers are not.
+STRUCTURE & BUDGET:
+1. Research background and bottleneck: 1-2 sentences.
+2. Proposed method, its principle, role, and functionality (plus 1 positive sentence on core theory if applicable): 2-5 sentences.
+3. Experiments and key results: 1-2 sentences (do not dump full tables, ablations, or secondary metrics).
+4. Broader significance or neutral scope (optional): 0-1 sentence.
+5. Numeric restraint: use 0-3 key numbers total across the entire Abstract (0 numbers is acceptable; if numbers are used, show only the 1-3 most important headline figures).
+6. Paired tradeoff (allowed, not a defense): if a measured efficiency/latency gain is quoted, state its measured cost in the same sentence, or omit the efficiency pitch entirely.
 
 HARD BANS (any occurrence is a failure):
 - "leaving ... open", "remains open", "unmeasured", "not measured", "untested", "left for future work".
@@ -789,12 +789,11 @@ HARD BANS (any occurrence is a failure):
 - Sentences longer than 8 words shared with the Introduction or Conclusions.
 
 RULES:
-- Every number must match numbers.json and the main table exactly, with the same display precision and rounding rule from L5.
+- Every number used must match numbers.json and the main table exactly, with the same display precision and rounding rule from L5.
 - Define each abbreviation at first use in the Abstract and again at first use in the body.
-- If a required headline number is missing, stop and report the missing item; do not write a defensive sentence or a placeholder.
-- Keep the tone factual: what was done, what was proved, what was observed.
+- Keep the tone factual and concise: what problem is addressed, how the method works, and what the main verification shows.
 
-DELIVERABLE: drafts/sec_abstract.tex plus a handoff note listing: word count, sentence-by-sentence function, numbers used with ledger IDs, any banned-pattern self-check result, and overlap check with Introduction/Conclusions.
+DELIVERABLE: drafts/sec_abstract.tex plus a handoff note listing: word count, sentence-by-sentence allocation (background / method / results / significance), numeric token count (0-3), banned-pattern self-check, and overlap check with Introduction/Conclusions.
 ```
 
 ---
@@ -1338,7 +1337,7 @@ If the page or word budget is exceeded, reduce redundant prose, merge or shrink 
 |---:|---|---|---|---|
 | 1 | 目标期刊与文章类型 | 按 01 §10.1 决策流完成选刊；贡献类型与期刊范围一致；记录首选、次选与拒绝理由 | L2、选刊决策记录 | 人工 |
 | 2 | 篇幅在预算内 | 摘要、正文、图表、参考文献合计不超目标刊标准/硬上限（TAC 12/16、Note 6/8；Automatica Brief ≤8；TAES ≤10 免费；TNNLS 10/15、6/9、15/21、3；JGCD Full 10,000–12,000 words；AST 常规约 10–14 印刷页 / 18–26 页稿件） | `estimate_length.py <tex> --journal all`；编译后 PDF 页数 | `estimate_length.py` rc=0；页数人工 |
-| 3 | 摘要合规 | 150–250 words（JGCD 100–200；TNNLS <250）；五功能齐全；无引文、无未定义缩写、无编号公式、无图表引用；数字与主表一致；非防御性（§4.6，draft 为 warn，submit 见 S2） | `audit_paper.py` 摘要指标；人工核对 | `audit_paper.py --strict --mode draft` rc=0；人工 |
+| 3 | 摘要合规 | 目标 120–220 words（上限 250；JGCD 100–200；TNNLS <250）；四段精炼配比（背景 1–2 句、方法原理/作用/功能 2–5 句、实验与结果 1–2 句、意义 0–1 句）；仅 0–3 个关键数字（0 个合法）；无引文、无未定义缩写、无编号公式、无图表引用；所用数字与主表一致；非防御性（§4.6，draft 为 warn，submit 见 S2） | `audit_paper.py` 摘要指标（含 `abstract_conciseness_and_numbers`）；人工核对 | `audit_paper.py --strict --mode draft` rc=0；人工 |
 | 4 | Highlights（Elsevier） | 3–5 条，每条 ≤85 字符（含空格）；独立可编辑文件；`.tex` 中 `\begin{highlights}` 已注释 | `check_highlights.py submission/highlights.txt --strict`；`audit_paper.py` Highlights 门禁 | `check_highlights.py --strict` rc=0；`audit_paper.py --strict` rc=0 |
 | 5 | 关键词与 Nomenclature | 关键词/Index Terms 4–7 个（TNNLS 4–5，按字母序）；JGCD Nomenclature 置于 Abstract 与 Introduction 之间、仅符号与 SI 单位、不含缩写、按规定顺序；公式全稿顺序编号 | 正文与模板；人工核对 | 人工 |
 | 6 | 模板与模板残留 | 正确文档类与模式（`cas-dc.cls`/`cas-sc.cls`；`IEEEtran.cls` journal mode 等）；`\nocite{*}` 类占位、模板 `\clearpage` 等已删除；`\dblfloatpagefraction` 未被改为极端值；`examples/minimal_ast_cas_dc/main.tex` 模板基线可编译；`\datareq`/`\figplaceholder` 在 draft 仅计 inventory（submit 见 S1） | `check_tex_hygiene.py --mode draft`；人工核对导言区 | `check_tex_hygiene.py --strict --mode draft` rc=0；人工 |
@@ -1352,9 +1351,9 @@ If the page or word budget is exceeded, reduce redundant prose, merge or shrink 
 |---:|---|---|---|---|
 | 10 | 贡献主线 | 贡献主线表 C1–C4 ↔ 节 ↔ 定理/表/图 双向可追溯；无孤儿贡献、无孤儿证据 | L3 贡献主线表 | 人工 |
 | 11 | 章节骨架与预算 | 采用 02 §14 原型 A/B/C；各节词数/页数与图表数量符合 L2；主文词数落在目标刊预算 3,500–15,000（audit general 指标供参考，按目标刊调整） | `audit_paper.py` Section Scorecard；L2 | 人工核对（audit general 指标非 strict 门禁） |
-| 12 | 引言字数与结构 | 900–1,400 words（Brief/Note 600–900）；七段 CARS 齐全；缺口与方法、实验一一对应；贡献 3–4 条含“做什么/怎么做/与谁不同/节号”，**每条单句 ≤45 词**；P7 有 1–2 句范围与路线图；**P3 ≤220 词且 ≤12 个被引 key（否则按 02 §5.2.1 拆两段或移入 Related Work，并在 `INTRO_LAB_LOG.md` 记录决策）**；全文被引 30–50 篇 `[写作建议]`、近 5 年 ≥45% | L3、`audit_paper.py` Introduction Gate、句长报告、`INTRO_LAB_LOG.md`、`reports/citations.md` | `audit_paper.py --strict` rc=0（句长门已接线时）；人工核 P3/贡献句 |
-| 13 | 引言无行间公式 | 0 个 display equation | `audit_paper.py`：`intro_display_equations` | `audit_paper.py --strict` rc=0（出现即 fail） |
-| 14 | 引言无统计表 | 无含 `%` 或 `\pm` 的表；至多 1 张纯概念分类表（方法族 × 概念维度，无胜率、排名、数值） | `audit_paper.py`：`intro_tables` | `audit_paper.py --strict` rc=0（含统计值即 fail） |
+| 12 | 引言字数与结构 | 900–1,400 words（Brief/Note 600–900）；七段 CARS 齐全；缺口与方法、实验一一对应；贡献 2–5 条（严格仅限本文独有，绝不宣称前人框架为本文贡献，落入六大合法类别，客观谨慎、少符号少数字、章节引用可选、**每条单句 ≤45 词**）；P7 有 1–2 句范围与路线图；**P3 ≤220 词且 ≤12 个被引 key（否则按 02 §5.2.1 拆两段或移入 Related Work，并在 `INTRO_LAB_LOG.md` 记录决策）**；全文被引 30–50 篇 `[写作建议]`、近 5 年 ≥45% | L3、`audit_paper.py` Introduction Gate、句长报告、`INTRO_LAB_LOG.md`、`reports/citations.md` | `audit_paper.py --strict` rc=0；人工核 P3/贡献原创归属 |
+| 13 | 引言无行间公式与少行内符号 | 0 个 display equation；尽量避免行内数学符号与公式（`intro_inline_math` >3 处触发 warn） | `audit_paper.py`：`intro_display_equations`、`intro_inline_math` | `audit_paper.py --strict` rc=0（行间公式即 fail） |
+| 14 | 引言图表约束 | 优先 0 张表（任意表 warn，含 `%`/`\pm` 统计表 fail）；插图最多 1 张且须为示意图、不含后文细节（`>1` 张 fail） | `audit_paper.py`：`intro_tables`、`intro_figures` | `audit_paper.py --strict` rc=0（统计表或 >1 图即 fail） |
 | 15 | 引言数值与措辞纪律 | 目标 `\pm` 0、百分数 ≤2（门禁：`\pm` >0 warn、>2 fail；百分数 >6 warn）；头条数字 0–2 个并指向 Results；无超参数、无“first/best”、无贡献复述 | `audit_paper.py` Introduction Gate；人工 | `audit_paper.py --strict` rc=0；人工 |
 | 16 | 引用墙 | 单句 <8 个唯一 cite key（8 warn，15 fail）；cites/sentence ≤1.5（general 与 Introduction）；无 20 篇堆叠目录 | `audit_paper.py`：`intro_citation_walls`、`max_cites_per_sentence` | `audit_paper.py --strict` rc=0（≥15 fail）；人工无 ≥8 |
 | 17 | 相关工作 | 3–5 主题综合；每主题有主题句、代表工作机制、未解决问题、落点句；概念对比表无实验数值、胜率、排名；缺口只在引言或 §2 之一展开 | 正文 §2；人工 | 人工 |
@@ -1424,7 +1423,7 @@ If the page or word budget is exceeded, reduce redundant prose, merge or shrink 
 | ID | 检查项（对应 8.1 项） | 通过标准 | 证据 / 命令 |
 |---|---|---|---|
 | S1 | 占位清零（6、17、19、40） | 0 个 `\datareq`、`\figplaceholder`、`[PLACEHOLDER:`；全部替换为真实数值/图件；`EXPERIMENT_DATA_REQUESTS.md` 不再有 OPEN 的 P0 | `check_tex_hygiene.py <tex> --strict --mode submit --format both --out reports/hygiene_submit` rc=0 |
-| S2 | 摘要非防御（3） | 无 `leaving ... open`、`unmeasured`、`no ... claimed`、仓库占位 URL 与防御性括号；五功能齐全；数字与主表一致 | `audit_paper.py <tex> --strict --mode submit --format both --out reports/audit_submit` rc=0；人工 |
+| S2 | 摘要精炼与非防御（3） | 无 `leaving ... open`、`unmeasured`、`no ... claimed`、仓库占位 URL 与防御性括号；四段精炼配比（背景 1–2 句、方法 2–5 句、结果 1–2 句、意义 0–1 句）；仅 0–3 个关键数字且与主表一致 | `audit_paper.py <tex> --strict --mode submit --format both --out reports/audit_submit` rc=0；人工 |
 | S3 | 数据请求关闭（16、27–38） | 所有 P0 为 `DONE` 或 `DECLINED-WITH-LIMITATION`；后者已下调正文措辞并在 Limitations 写明范围；P1 未补者已在 Discussion/Limitation 交代 | `EXPERIMENT_DATA_REQUESTS.md` 最终状态表；正文对照 |
 | S4 | 真实图件导出核验（40） | 全部图件由脚本从真实数据生成；矢量 PDF/EPS；MediaBox 等于目标宽度（190 mm ≈ 538.58 pt）；`tight=False` 或 `bbox_inches=None`；1000/500/300 dpi；`pdffonts` 全部嵌入；最终印刷字号 ≥7 pt；Windows `ft2font` 处理已记录 | `pdfinfo`、`pdffonts`、`figures/` 脚本与哈希；04 §5.5.2 |
 | S5 | 表完整性与口径（39） | 多面板 `table*` 表体印 `Panel A/B`；分母、工作负载、证据来源列齐全；缺失值用 `--`/`n/a`/`\dagger` 而非 `---`；正文提到的指标均在表中出现；二值率与分母粒度相容 | 表源文件、表注；04 §5.1.6–§5.1.7 |

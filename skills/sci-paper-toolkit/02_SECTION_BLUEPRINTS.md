@@ -152,30 +152,35 @@ Kobak et al.（*Science Advances*, 2025）在 1,500 万篇 PubMed 摘要中发�
 
 摘要是唯一会被单独索引、单独阅读、单独转发的段落。它必须**脱离正文独立成立**：不出现图表引用、文献引用、编号公式、未定义缩写 `[规范]`。
 
-### 2.2 五句公式（5-sentence formula）
+### 2.2 简洁四段句式配比与克制数字原则（v2.2 更新）
 
-| 句位 | 功能 | 应写内容 | 字数占比 | 常见错误 |
-|---|---|---|---|---|
-| S1 | Background / Bottleneck | 场景 + 为什么难（可验证的瓶颈，如时域长度、稀疏反馈、部分可观测） | 15–20% | "In recent years, RL has achieved great success" 式空背景 |
-| S2 | Problem / Gap | 现有方法做到什么 + 没解决什么（无引文） | 15–20% | 把缺口写成"还不够好" |
-| S3 | Method | 问题形式化 + 方法名（全称 + 缩写）+ 核心机制一句 | 20–25% | 罗列模块清单、堆叠缩写 |
-| S4 | Core Theory（如有） | 在明确假设下证明了什么（**正面陈述**）；未证内容不在摘要中列举，留给正文 `Scope of analysis` 指针、Limitations 与内部 Gap Table（`internal_audit/GAP_TABLE_INTERNAL.md`，不入 Method 正文） | 15–20% | 把理想化结论写成"保证了收敛"；主动列举"we do not establish..."的未证清单 |
-| S5 | Quantitative Results + Core Scope（+ 已有 Code URL） | 主指标 ± 置信区间、对照基线、成本口径；若报实测效率/时延收益，同句给出实测代价（§2.2 成对核心取舍）；CI 重叠用事实句报告两法与区间；一句中性适用范围；代码链接仅在已存在时写 | 20–25% | 只报最优种子；只报"提升显著"；省略成本口径；只报收益隐去实测代价；摘要内道歉句；末句塞 `[PLACEHOLDER: repository URL]` |
+摘要必须短小精悍，避免篇幅过长、实验结果占比过大或数字堆砌。推荐总句数 **4–10 句**（目标 **120–220 词**，上限 **250 词**），按以下四部分控制句数与信息密度 `[规范]`：
+
+| 部分 | 建议句数 | 应写内容 | 常见错误 |
+|---|---|---|---|
+| 1. 研究背景与痛点 | **1–2 句** | 场景与可验证的核心瓶颈（不写空泛宏大背景，无引文） | "In recent years, ... has achieved great success" 式空话；背景拖成 3–4 句 |
+| 2. 本文方法（原理、作用、功能） | **2–5 句** | 问题视角、方法名（全称 + 缩写）、核心原理、作用与功能；如有核心理论，用 1 句正面陈述已证性质 | 罗列工程模块清单、堆叠缩写；写未证内容的道歉清单 |
+| 3. 实验与核心结果 | **1–2 句** | 概括验证场景与最关键的定性或定量结论（**不倾倒全部指标、消融与细节**） | 用半篇摘要罗列所有基线、消融、延迟、种子与置信区间 |
+| 4. 方法意义（可选） | **0–1 句** | 简明点出方法的工程/学术意义或适用范围（克制、非口号） | 空洞吹捧（"paves the way"、"great potential"）或塞入占位 URL |
+
+**摘要数字克制原则（v2.2 强制）**：
+
+- **全摘要数字总数控制在 0–3 个**。大量优秀 SCI 摘要完全**不包含任何数字**（纯机制与定性结论）；若放入数字，**只展示最核心的 1–3 个头条数字**，其余全部统计量、置信区间、消融与成本明细留给 Experiments / Results 正文与主表。
+- **不把摘要写成实验结果汇总表**：实验与结果部分严格压在 **1–2 句**，避免出现一连串百分比、`\pm`、CI 区间、种子数与多组对比数值的堆积。
 
 **摘要最小防御规则（强制，v2.1 成对核心取舍）**：
 
-- 摘要只写四件事：**问题 → 方法 → 正面/事实性关键结果 → 核心适用范围**。
+- 摘要只写：背景与问题 → 本文方法（原理/作用/功能）→ 核心实验结果（1–2 句）→ 可选意义（0–1 句）。
 - **禁止**在摘要中主动写入未做、未测、未证的负面清单。以下写法一律删除或改为正面事实句：
   - `leaving global Lyapunov stability open`、`global stability is not established`
   - `STM32 timing unmeasured`、`real-time deployment was not tested`（未测项）
   - `no compute savings claimed`、`without claiming...`、`we do not claim statistical separation`
   - 末句硬塞 `([PLACEHOLDER: repository URL])`
-- **成对核心取舍（v2.1 新增，强制）**：若摘要以某项**实测收益**作头条（如 `p50`/median 步时下降 [measured percentage]、求解次数减少 [measured percentage]），必须在**同一句**中用半个从句中性给出对应的**实测代价**（如 `p95 [tail latency] ms`、`p99 [tail latency] ms`、峰值 RAM `158 vs [baseline memory]`、全集成每拍仍在评估），或**不把该效率收益写进摘要**。示例（`[正例]`）：`...cut median step time by [measured percentage] (p95 [tail latency] and p99 [tail latency] ms) with all five ensemble members still running every tick.` 被禁的只是未测自贬（如 `STM32 timing unmeasured`）；实测代价属于事实性结果，必须与收益同句出现，不得只说收益、把代价留给 Limitations。
-- 科学诚实不变：**不得声称**未证明的稳定性或未测量的实时性；正确做法是从摘要中**省略**未证否定项，并在 Problem/Scope、Limitations 或内部 Gap Table（`internal_audit/GAP_TABLE_INTERNAL.md`，不入 Method 正文）**一次性**写出中性、非道歉的范围边界（例：`Results are reported for the 1-vs-1 scenario and the simulator in Section 2.`）。
-- CI 重叠时用事实句代替道歉句：报告两种方法的均值/区间与差值检验结果，不写 `we do not claim...`，也不写 `comparable performance`；非显著差异不写成"等价/无差异"。
-- 检查入口：`05_ANTI_AI_STYLE_GUIDE.md` §6.6 的 Abstract Defensiveness Check 与 `tools/audit_paper.py v2.1 --strict`；实测收益缺配对代价由人工审阅项核对（§2.6）。
+- **成对核心取舍（v2.1）**：若摘要确实引用某项**实测效率/时延收益**数字作头条（如 `p50` 步时下降），须在同一句中用半个从句中性给出对应的实测代价（如 `p95/p99` 或 RAM），或直接不在摘要中宣传该效率收益。
+- 科学诚实不变：**不得声称**未证明的稳定性或未测量的实时性；正确做法是从摘要中**省略**未证否定项，并在 Problem/Scope、Limitations 或内部 Gap Table（`internal_audit/GAP_TABLE_INTERNAL.md`，不入 Method 正文）**一次性**写出中性、非道歉的范围边界。
+- 检查入口：`05_ANTI_AI_STYLE_GUIDE.md` §6.6 的 Abstract Defensiveness Check 与 `tools/audit_paper.py --strict`（含 `abstract_conciseness_and_numbers` 提醒，>3 个数字或 >10 句 / >250 词触发 warn）。
 
-**字数校验**：总长 150–250 words `[规范]`；TNNLS 硬性 **<250 words** `[依据]`；JGCD 摘要计入总字数 `[依据]`。句数可因合并 S1/S2 调整为 4–6 句，但五个功能缺一不可（无理论时 S4 可省）。
+**字数校验**：目标 **120–220 words**（常规上限 250 words）`[规范]`；TNNLS 硬性 **<250 words** `[依据]`；JGCD 摘要计入总字数 `[依据]`。
 
 ### 2.3 IEEE 与 Elsevier 摘要规则对照
 
@@ -227,15 +232,15 @@ Kobak et al.（*Science Advances*, 2025）在 1,500 万篇 PubMed 摘要中发�
 
 ### 2.6 自检
 
-- [ ] 删去正文后，摘要能独立读懂
-- [ ] 五功能齐全；无引文、无编号公式、无图表引用
+- [ ] 删去正文后，摘要能独立读懂；无引文、无编号公式、无图表引用
+- [ ] 结构紧凑：研究背景 1–2 句、方法原理/作用/功能 2–5 句、实验与核心结果 1–2 句、方法意义 0–1 句（总长目标 120–220 词，≤250 词）
+- [ ] **数字克制**：全摘要仅含 **0–3 个**最关键数字（0 个完全合法），无多指标/多基线数字倾倒；所用数字与 Results 主表一致
 - [ ] 所有缩写首次出现有全称（摘要内第一次，正文第一次再各一次）
-- [ ] 每个数字与 Results 主表一致；CI 与种子数写明
-- [ ] 摘要只写问题 → 方法 → 正面/事实性结果 → 一句适用范围；无 `not established` / `unmeasured` / `no ... claimed` / `without claiming` 等未请求的否定清单
-- [ ] 摘要若以实测效率/时延收益作头条，同句已给出实测代价（p95/p99、RAM、每拍集成成本）或在摘要中删去该收益（§2.2 成对核心取舍）
+- [ ] 摘要无 `not established` / `unmeasured` / `no ... claimed` / `without claiming` 等未请求的否定清单
+- [ ] 若摘要以实测效率/时延收益作头条，同句已给出实测代价或在摘要中删去该收益（§2.2 成对核心取舍）
 - [ ] 摘要无 `[PLACEHOLDER]`、无占位链接；`Code is available` 仅在 URL 已核实时出现
 - [ ] 未证/未测边界已在 Problem/Scope、Limitations 或内部 Gap Table（不入 Method 正文）一次性写明
-- [ ] Abstract Defensiveness Check 通过（`05_ANTI_AI_STYLE_GUIDE.md` §6.6；`audit_paper.py v2.1 --strict`）
+- [ ] Abstract Defensiveness Check 与 `abstract_conciseness_and_numbers` 检查通过（`audit_paper.py --strict`）
 - [ ] TNNLS：用工具确认 <250 words
 
 ---
@@ -405,9 +410,17 @@ python tools/check_highlights.py submission/highlights.txt --strict
 
 - P7（中性范围 + 路线图）：`The evaluation is limited to [scope]. Section~2 formulates ...; Section~3 presents ...; Section~4 reports ...; Section~5 concludes ...`
 
-### 5.6 贡献清单的写法规则
+### 5.6 贡献清单的写法规则（慎之又慎，严格归属）
 
-- **数量 2–5 条**（常见 3–4 条），按"方法论提出 / 机理或理论发现与建立 / 方法验证"等维度组织，**只收录本文独有的原创贡献**。
+- **严格原创归属（红线）**：**必须是本文独有的工作才能作为贡献，凡是前人提出的内容一律不得列为本文贡献**。例如，若某一整体框架由前人提出，而本文只在该框架内进行了若干改进，则**绝不能**将整个框架写成本文贡献，只能精确声明本文所做的具体改进。
+- **六大常见合法贡献类别**：撰写贡献时应落入以下可核查类别之一，不造空概念：
+  1. 提出一种新的方法论或工具；
+  2. 建立新的理论体系或给出新的理论证明；
+  3. 发现一种新现象；
+  4. 研究或揭示一种新机理；
+  5. 对某个问题、对象或现象给出新解释或新视角；
+  6. 验证某一套流程或方法的可行性与有效性。
+- **数量 2–5 条**（常见 3–4 条）。
 - **客观、谨慎、严谨，不可夸大**：不写 "The first"、"revolutionary"、"guarantees" 等夸张或未证措辞；用可核查的陈述说明贡献本身。
 - **少符号、少数字**：一般不在贡献条目中堆砌数学符号、超参数或大量实验数字；不逐条复述定理前提条件。
 - **章节/定理引用可选**：有时可标注对应后文章节、定理或定义，但多数情况下可省略，不强行每条末尾都挂 `(Section~\ref{...})`。

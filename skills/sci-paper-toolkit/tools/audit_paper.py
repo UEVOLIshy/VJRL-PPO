@@ -2684,9 +2684,58 @@ def evaluate_intro_gate(sections, lex_thresholds, task_cfg):
 
 
 def evaluate_v22_structure_checks(sections, orig_clean_lines, task_cfg):
-    """v2.2 structural checks: Introduction contributions and Problem formulation."""
+    """v2.2 structural checks: Abstract conciseness/numbers, Intro contributions, and PF."""
     checks = []
-    # (a) Contributions list in Introduction: 2-5 items, low symbols/numbers.
+    # (0) Abstract conciseness & numeric restraint (0-3 key numbers, 4-10 sentences, <=250 words).
+    abstract = None
+    for s in sections:
+        if s.get("kind") == "abstract":
+            abstract = s
+            break
+    if abstract is not None:
+        raw_abs = "\n".join(orig_clean_lines[abstract["start_line"] - 1:abstract["end_line"]])
+        abs_plain = re.sub(r"\\(?:cite\w*|ref|eqref|cref|Cref|autoref|label)\s*(?:\[[^\]]*\])?\s*\{[^{}]*\}", " ", raw_abs)
+        abs_plain = re.sub(r"\\(?:begin|end)\{abstract\}", " ", abs_plain)
+        abs_plain = re.sub(r"\\%", "%", abs_plain)
+        abs_plain = re.sub(r"\\[A-Za-z]+\*?(?:\[[^\]]*\])?", " ", abs_plain)
+        abs_plain = re.sub(r"[{}]", " ", abs_plain)
+        # Count standalone numerical figures (skip hyphenated domain terms like 1-vs-1, 3-DOF).
+        abs_nums = re.findall(r"(?<![A-Za-z0-9-])\d+(?:\.\d+)?%?(?![A-Za-z0-9-])", abs_plain)
+        n_abs_nums = len(abs_nums)
+        abs_words = abstract.get("words", 0)
+        # Sentence count on cleaned abstract prose.
+        abs_sents = [x.strip() for x in re.split(r"(?<!\d)\.(?!\d)(?:\s+|$)|[!?]+(?:\s+|$)", abs_plain) if len(x.strip().split()) >= 3]
+        n_abs_sents = len(abs_sents)
+        max_nums = task_cfg.get("abstract_numbers_warn_above", 3)
+        max_sents = task_cfg.get("abstract_sentences_warn_above", 10)
+        max_words = task_cfg.get("abstract_words_warn_above", 250)
+        abs_issues = []
+        if n_abs_nums > max_nums:
+            abs_issues.append("%d numeric token(s) (recommended 0-%d; 0 is valid, keep only headline figures)" % (n_abs_nums, max_nums))
+        if n_abs_sents > max_sents:
+            abs_issues.append("%d sentence(s) (recommended 4-%d: background 1-2, method 2-5, results 1-2, significance 0-1)" % (n_abs_sents, max_sents))
+        if abs_words > max_words:
+            abs_issues.append("%d words (warn >%d; target 120-220)" % (abs_words, max_words))
+        if abs_issues:
+            a_status = "warn"
+            a_detail = (
+                "Abstract conciseness/numbers reminder: " + "; ".join(abs_issues)
+                + ". Keep experiments/results to 1-2 sentences and avoid dumping secondary metrics into the Abstract.")
+        else:
+            a_status = "ok"
+            a_detail = (
+                "Abstract has %d words, %d sentence(s), and %d numeric token(s) "
+                "(within <=%d words, <=%d sentences, 0-%d numbers)."
+                % (abs_words, n_abs_sents, n_abs_nums, max_words, max_sents, max_nums))
+        checks.append(make_check(
+            "Abstract", "abstract_conciseness_and_numbers",
+            "Abstract conciseness & numeric restraint",
+            "%dw / %ds / %d nums" % (abs_words, n_abs_sents, n_abs_nums), a_status,
+            "<=%d words, <=%d sentences, 0-%d key numbers" % (max_words, max_sents, max_nums),
+            a_detail,
+        ))
+
+    # (a) Contributions list in Introduction: 2-5 items, strictly original, low symbols/numbers.
     intro = None
     for s in sections:
         if s["kind"] == "introduction":
@@ -2708,13 +2757,16 @@ def evaluate_v22_structure_checks(sections, orig_clean_lines, task_cfg):
                 cnt_status = "warn"
                 cnt_detail = (
                     "%d contribution item(s) in Introduction (recommended %d-%d; "
-                    "keep only uniquely original, objectively stated contributions)."
+                    "claim strictly paper-unique work only—never claim prior frameworks, "
+                    "only your own improvements; valid categories: methodology/tool, "
+                    "theory/proof, new phenomenon, new mechanism, new perspective, or "
+                    "feasibility/effectiveness validation)."
                     % (n_items, c_min, c_max))
             else:
                 cnt_status = "ok"
                 cnt_detail = (
                     "%d contribution item(s) in Introduction (within %d-%d; "
-                    "section/theorem refs optional)." % (n_items, c_min, c_max))
+                    "verify every item is uniquely original and does not claim prior frameworks)." % (n_items, c_min, c_max))
             checks.append(make_check(
                 "Introduction", "intro_contributions_count",
                 "Contribution list item count", n_items, cnt_status,
@@ -3967,6 +4019,9 @@ def evaluate_lexicon_guidelines(sections, lex_thresholds):
 
 def default_task_config():
     return {
+        "abstract_words_warn_above": 250,
+        "abstract_sentences_warn_above": 10,
+        "abstract_numbers_warn_above": 3,
         "intro_words_min": 900,
         "intro_words_optimal_max": 1400,
         "intro_words_warn_above": 1500,

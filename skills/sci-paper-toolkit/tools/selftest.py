@@ -772,6 +772,30 @@ def main():
             ok = check("audit_paper.py warns (non-blocking) on standalone symbol/parameter table (v2.2)",
                        r.returncode == 0 and lk_map.get("body_standalone_lookup_table") == "warn",
                        "rc={0} status={1}".format(r.returncode, lk_map.get("body_standalone_lookup_table"))) and ok
+
+            v22_abs_tex = os.path.join(tmp, "v22_abs_numbers.tex")
+            _write_file(v22_abs_tex, (
+                "\\documentclass{article}\n"
+                "\\begin{document}\n"
+                "\\begin{abstract}\n"
+                "In 3-DOF air combat, long horizons hinder learning. "
+                "We propose a value-gated method for re-decision timing. "
+                "Across 10 seeds, it achieves 83.5\\% win rate, 7.8\\% query rate, "
+                "1.18 ms latency, 158 MB RAM, and 0.92 AUC over 150 steps.\n"
+                "\\end{abstract}\n"
+                "\\section{Introduction}\n"
+                "Short intro body.\n"
+                "\\end{document}\n"
+            ))
+            r = _run([PY, ap, v22_abs_tex, "--strict", "--allow-fragment", "--format", "json"])
+            rep_ab = _json_from_stdout(_decode(r.stdout))
+            ab_map = {}
+            if isinstance(rep_ab, dict):
+                for c in rep_ab.get("gates", []):
+                    ab_map[c.get("id")] = c.get("status")
+            ok = check("audit_paper.py warns (non-blocking) on >3 numeric tokens in Abstract (v2.2)",
+                       r.returncode == 0 and ab_map.get("abstract_conciseness_and_numbers") == "warn",
+                       "rc={0} status={1}".format(r.returncode, ab_map.get("abstract_conciseness_and_numbers"))) and ok
         else:
             print("[SKIP] check_tex_hygiene.py v2.1 tests (tool missing)")
     finally:
